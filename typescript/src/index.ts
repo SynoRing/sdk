@@ -35,4 +35,4 @@ export { RingSession } from './session.js';
 export type { NamedProfile, SessionEvents, SessionOptions } from './session.js';
 
 /** Version of this package. */
-export const VERSION = '0.2.0';
+export const VERSION = '0.2.1';

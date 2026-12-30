@@ -71,7 +71,9 @@ export class SmpClient {
   bufferSize = 0;
 
   private readonly timeoutMs: number;
-  private seq = 0;
+  // Answers carry nothing but this number to say which request they belong to, so a client does not start
+  // where the one before it on the same link did: a late answer to that one must not pass for an answer here.
+  private seq = Math.floor(Math.random() * 256);
   private buffer: Uint8Array = new Uint8Array(0);
   private firstFragment = 0;
   private waiting: { seq: number; resolve: (reply: Reply) => void; reject: (error: Error) => void } | null = null;
@@ -133,18 +135,29 @@ export class SmpClient {
       frame.set(body, 8);
       this.buffer = new Uint8Array(0); // Whatever is left belongs to an answer that came too late.
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let giveUp: (error: Error) => void = () => {};
       const answered = new Promise<Reply>((resolve, reject) => {
         this.waiting = { seq, resolve, reject };
-        timer = setTimeout(
-          () => reject(new SmpError('timeout', `The ring did not answer within ${Math.round(timeoutMs / 100) / 10} s.`)),
-          timeoutMs,
-        );
+        giveUp = reject;
       });
       answered.catch(() => {}); // A failing write below must not leave this one unobserved.
+      // The limit is for one step, a write or the answer, not for the whole request: an idle ring listens only
+      // every second or so, and a request that goes out in many pieces takes that long more than once.
+      const within = (what: string): void => {
+        clearTimeout(timer);
+        timer = setTimeout(
+          () => giveUp(new SmpError('timeout', `${what} within ${Math.round(timeoutMs / 100) / 10} s.`)),
+          timeoutMs,
+        );
+      };
       try {
         for (let at = 0; at < frame.length; at += this.maxWrite) {
+          within('The link did not take a request for the ring');
+          // Every piece goes out even when the limit has passed: the ring puts pieces together until the
+          // length in the header is reached, and half a request would swallow the start of the next one.
           await this.channel.write(frame.subarray(at, at + this.maxWrite));
         }
+        within('The ring did not answer');
         const reply = await answered;
         const failure = reply.payload.err;
         const rc =
@@ -164,6 +177,16 @@ export class SmpClient {
     return run;
   }
 
+  /** A request that changes nothing on the ring is asked once more when no answer came. */
+  private async again(request: () => Promise<Reply>): Promise<Reply> {
+    try {
+      return await request();
+    } catch (error) {
+      if (!(error instanceof SmpError) || error.kind !== 'timeout') throw error;
+      return request();
+    }
+  }
+
   /**
    * Find out how much one write and one request may carry.
    *
@@ -172,25 +195,29 @@ export class SmpClient {
    * MTU it negotiates: it cuts its answer into notifications of MTU - 3
    * bytes, which is also what one write may carry. On a link whose MTU is
    * larger still the answer arrives whole, and its length is used.
+   *
+   * A ring that says it does not know one of the two requests is worked with
+   * at the smallest sizes. A ring that does not answer is an error: nothing
+   * is assumed about it.
    */
   async negotiate(): Promise<void> {
     if (this.channel.maxWriteLength) {
       this.maxWrite = Math.max(MIN_WRITE, Math.min(MAX_WRITE, this.channel.maxWriteLength));
     } else {
       try {
-        const reply = await this.exchange(OP_WRITE, GROUP_OS, OS_ECHO, { d: 'x'.repeat(PROBE_LENGTH) }, 5000);
+        const reply = await this.again(() => this.exchange(OP_WRITE, GROUP_OS, OS_ECHO, { d: 'x'.repeat(PROBE_LENGTH) }));
         this.maxWrite = Math.max(MIN_WRITE, Math.min(MAX_WRITE, reply.firstFragment));
       } catch (error) {
-        if (!(error instanceof SmpError)) throw error;
-        // No echo: stay with what always fits.
+        if (!(error instanceof SmpError) || error.kind !== 'refused') throw error;
+        // The ring has no echo: stay with what always fits.
       }
     }
     try {
-      const reply = await this.exchange(OP_READ, GROUP_OS, OS_PARAMS, {});
+      const reply = await this.again(() => this.exchange(OP_READ, GROUP_OS, OS_PARAMS, {}));
       const size = reply.payload.buf_size;
       if (typeof size === 'number' && size > 0) this.bufferSize = size;
     } catch (error) {
-      if (!(error instanceof SmpError) || (error.kind === 'refused' && error.rc !== RC_NOT_SUPPORTED)) throw error;
+      if (!(error instanceof SmpError) || error.kind !== 'refused' || error.rc !== RC_NOT_SUPPORTED) throw error;
     }
     // A ring that does not tell is given requests that fit one write.
     if (!this.bufferSize) this.bufferSize = this.maxWrite;

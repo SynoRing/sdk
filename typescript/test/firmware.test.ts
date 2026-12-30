@@ -23,12 +23,14 @@ import {
   FirmwareUpdateError,
   MAX_PROTO_VERSION,
   MIN_PROTO_VERSION,
+  RingBusy,
   RingError,
   RingSession,
   SMP_UUIDS,
   Unsupported,
   type Transport,
 } from '../src/index.js';
+import { SmpError } from '../src/firmware/smp.js';
 import { SimulatedRing, type SimulatedRingOptions } from '../src/sim/simulated-ring.js';
 import { WebBluetoothTransport, requestRing, type BluetoothLike } from '../src/web-bluetooth/index.js';
 import { bytes } from './helpers.js';
@@ -276,6 +278,50 @@ describe('SmpClient', () => {
     await session.close();
   });
 
+  it('gives every write and the answer their own time on a slow link', async () => {
+    const { ring, session } = await opened();
+    const channel = await ring.smp();
+    const write = channel.write.bind(channel);
+    let slowest = 0;
+    channel.write = async (data) => {
+      const started = performance.now();
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      await write(data);
+      slowest = Math.max(slowest, performance.now() - started);
+    };
+    // The probe goes out in 16 pieces: 400 ms and more, against a limit of 250 ms.
+    const client = new SmpClient(channel, { timeoutMs: 250 });
+    const started = performance.now();
+    await client.negotiate();
+    expect(performance.now() - started).toBeGreaterThan(300);
+    expect(slowest).toBeLessThan(250);
+    expect(client.maxWrite).toBe(244);
+    expect(client.bufferSize).toBe(2475);
+    await session.close();
+  });
+
+  it('asks once more when an answer is lost, and does not take a silent ring for a small one', async () => {
+    const { ring, session } = await opened();
+    ring.firmware.dropAnswers = 1;
+    const client = new SmpClient(await ring.smp(), { timeoutMs: 60 });
+    await client.negotiate();
+    expect([client.maxWrite, client.bufferSize]).toEqual([244, 2475]);
+
+    ring.firmware.dropAnswers = 100;
+    const unheard = new SmpClient(await ring.smp(), { timeoutMs: 60 });
+    const image = makeImage([1, 1, 0]);
+    const failure = await unheard.upload(image, sha256(image)).then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(SmpError);
+    expect((failure as SmpError).kind).toBe('timeout');
+    expect(String(failure)).toMatch(/did not answer/);
+    expect(unheard.bufferSize).toBe(0);
+    expect(ring.firmware.requests.filter((r) => r === '1/1')).toHaveLength(0); // nothing was uploaded
+    await session.close();
+  });
+
   it('lists the slots', async () => {
     const { ring, session } = await opened();
     expect(await readImageSlots(session)).toEqual([
@@ -420,6 +466,29 @@ describe('updateFirmware', () => {
     await session.close();
   });
 
+  it('takes turns with a reading of the slots that is under way', async () => {
+    const { ring, session } = await opened();
+    const image = makeImage([1, 5, 0]);
+    // The page shows the slots, and the user starts the update before that reading is done.
+    const shown = [readImageSlots(session), readImageSlots(session)];
+    const during: unknown[] = [];
+    let asked = false;
+    const result = await updateFirmware(session, image, {
+      onProgress: (progress) => {
+        if (progress.stage !== 'upload' || asked) return;
+        asked = true;
+        during.push(readImageSlots(session).catch((error: unknown) => error));
+      },
+    });
+    expect(result.image.version).toBe('1.5.0');
+    for (const slots of await Promise.all(shown)) expect(slots[0]).toMatchObject({ version: '1.0.0', active: true });
+    expect(await during[0]).toBeInstanceOf(RingBusy);
+    // Both readings were answered before the update's first request went out.
+    expect(ring.firmware.requests.slice(0, 4)).toEqual(['1/0', '1/0', '1/0', '0/0']);
+    expect((await readImageSlots(session))[0]).toMatchObject({ version: '1.5.0', confirmed: true });
+    await session.close();
+  });
+
   it('runs one update at a time on a session', async () => {
     const { session } = await opened();
     const first = updateFirmware(session, makeImage([1, 3, 0]));
@@ -487,6 +556,21 @@ describe('Web Bluetooth', () => {
     expect(client.maxWrite).toBe(61);
     expect((await client.imageSlots())[0]?.active).toBe(true);
     await channel.close();
+    expect(log).toEqual(['start', 'stop']);
+    expect(listeners.size).toBe(0);
+
+    // Two channels share the characteristic's notifications: closing one leaves the other its answers.
+    log.length = 0;
+    const first = await transport.smp();
+    const second = await transport.smp();
+    expect((await new SmpClient(first).imageSlots())[0]?.active).toBe(true);
+    await first.close();
+    expect(log).toEqual(['start']);
+    const still = new SmpClient(second, { timeoutMs: 200 });
+    await still.negotiate();
+    expect([still.maxWrite, still.bufferSize]).toEqual([61, 2475]);
+    await second.close();
+    await second.close();
     expect(log).toEqual(['start', 'stop']);
     expect(listeners.size).toBe(0);
   });

@@ -31,7 +31,7 @@ describe('package manifest', () => {
   it('is a public, side-effect-free ES module package', () => {
     expect(manifest).toMatchObject({
       name: '@synolabs/ringsdk',
-      version: '0.2.0',
+      version: '0.2.1',
       license: 'Apache-2.0',
       type: 'module',
       sideEffects: false,

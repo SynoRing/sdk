@@ -134,6 +134,12 @@ export class WebBluetoothTransport implements Transport {
   private server: BluetoothServerLike | null = null;
   private up = false;
   private queue: Promise<unknown> = Promise.resolve();
+  private smpShare: {
+    char: BluetoothCharacteristicLike;
+    listener: () => void;
+    channels: Set<SmpChannel>;
+    started: Promise<void>;
+  } | null = null;
 
   /**
    * `device` is a BluetoothDevice the caller already holds. `address` is what
@@ -183,6 +189,8 @@ export class WebBluetoothTransport implements Transport {
   async disconnect(): Promise<void> {
     // Clearing `up` first keeps our own hang-up from being reported as a lost link.
     this.up = false;
+    this.smpShare?.char.removeEventListener(VALUE_CHANGED, this.smpShare.listener);
+    this.smpShare = null;
     for (const [channel, listener] of this.listeners) {
       this.chars.get(NOTIFY[channel])?.removeEventListener(VALUE_CHANGED, listener);
     }
@@ -252,6 +260,32 @@ export class WebBluetoothTransport implements Transport {
     if (!char || typeof char.writeValueWithoutResponse !== 'function') {
       throw new Unsupported('This ring does not offer firmware updates over Bluetooth.');
     }
+    // The characteristic notifies or it does not: all open channels share one subscription, which ends with
+    // the last of them. Stopping it for one channel would leave the others without answers.
+    let existing = this.smpShare;
+    if (!existing || existing.char !== char) {
+      const channels = new Set<SmpChannel>();
+      const listener = (): void => {
+        const value = char.value;
+        if (!value) return;
+        const data = bytes(value);
+        for (const open of [...channels]) open.onData?.(data);
+      };
+      char.addEventListener(VALUE_CHANGED, listener);
+      const started = this.exclusive(async () => {
+        await char.startNotifications();
+      });
+      started.catch(() => {});
+      existing = { char, listener, channels, started };
+      this.smpShare = existing;
+    }
+    const shared = existing;
+    const leave = async (): Promise<void> => {
+      if (!shared.channels.delete(channel) || shared.channels.size > 0) return;
+      if (this.smpShare === shared) this.smpShare = null;
+      char.removeEventListener(VALUE_CHANGED, shared.listener);
+      if (this.up) await this.exclusive(() => char.stopNotifications());
+    };
     const channel: SmpChannel = {
       onData: null,
       write: (data) => {
@@ -262,20 +296,15 @@ export class WebBluetoothTransport implements Transport {
           return char.writeValueWithoutResponse!(copy);
         });
       },
-      close: async () => {
-        char.removeEventListener(VALUE_CHANGED, listener);
-        if (this.up) await this.exclusive(() => char.stopNotifications());
-      },
+      close: leave,
     };
-    const listener = (): void => {
-      const value = char.value;
-      if (value) channel.onData?.(bytes(value));
-    };
-    char.addEventListener(VALUE_CHANGED, listener);
+    shared.channels.add(channel);
     try {
-      await this.exclusive(() => char.startNotifications());
+      await shared.started;
     } catch (error) {
-      char.removeEventListener(VALUE_CHANGED, listener);
+      shared.channels.delete(channel);
+      if (this.smpShare === shared) this.smpShare = null;
+      char.removeEventListener(VALUE_CHANGED, shared.listener);
       throw error;
     }
     return channel;
@@ -298,6 +327,7 @@ export class WebBluetoothTransport implements Transport {
   private lost(): void {
     if (!this.up) return;
     this.up = false;
+    this.smpShare = null;
     this.listeners.clear();
     this.chars.clear();
     this.onDisconnect?.();

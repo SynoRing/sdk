@@ -288,6 +288,12 @@ if (offer.state === 'available') {
   itself, is replaced by the previous one at the following reset.
 - **`readImageSlots(session)`** lists the ring's two image slots: the version
   and hash in each, which one runs, and whether it is confirmed.
+- **One user of the update service at a time.** On one session, readings of
+  the slots and an update take turns: an update waits for a reading that is
+  under way, and `readImageSlots` rejects with `RingBusy` while an update is
+  running. Code that talks to the service through `Transport.smp()` directly
+  has to keep to the same rule, because the service is a single
+  characteristic and its answers do not say whom they are for.
 - **Over Web Bluetooth** the page may use the update service only for a ring
   chosen through `requestRing()` (or `WebBluetoothTransport.request()`) of
   this version of the SDK, because the chooser request has to name the

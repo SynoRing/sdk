@@ -1,6 +1,6 @@
 {
   "name": "@synolabs/ringsdk",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "TypeScript SDK for the SynoRing smart ring: IMU, orientation, touch and firmware update over Bluetooth Low Energy",
   "license": "Apache-2.0",
   "author": "Syno Labs",

@@ -15,7 +15,7 @@
 // The two downloads need a place that may fetch from github.com: release
 // files are served without CORS headers, so a web page cannot. In Electron,
 // download in the main process and hand the bytes to the renderer.
-import { FirmwareUpdateError, RingError, Unsupported, type FirmwareUpdateStage } from '../errors.js';
+import { FirmwareUpdateError, RingBusy, RingError, Unsupported, type FirmwareUpdateStage } from '../errors.js';
 import type { RingSession } from '../session.js';
 import type { SmpChannel } from '../transport.js';
 import { readFirmwareImage, type FirmwareImage } from './image.js';
@@ -79,18 +79,39 @@ async function openChannel(session: RingSession): Promise<SmpChannel> {
   return session.transport.smp();
 }
 
-/**
- * The image in each of the ring's slots: which one runs, and whether it is
- * confirmed. Slot 0 holds the running firmware, slot 1 the previous one or an
- * update on its way in.
- */
-export async function readImageSlots(session: RingSession, options: { timeoutMs?: number } = {}): Promise<ImageSlot[]> {
+// The update service is one characteristic: a request goes out in pieces that the ring puts together in the
+// order they arrive, and an answer says only which request number it belongs to. Two users at once would mix
+// their pieces and read each other's answers, so on one session they take turns.
+const turns = new WeakMap<RingSession, Promise<unknown>>();
+
+function inTurn<T>(session: RingSession, task: () => Promise<T>): Promise<T> {
+  const run = (turns.get(session) ?? Promise.resolve()).then(task);
+  turns.set(session, run.catch(() => {}));
+  return run;
+}
+
+async function readSlots(session: RingSession, options: { timeoutMs?: number }): Promise<ImageSlot[]> {
   const channel = await openChannel(session);
   try {
     return await new SmpClient(channel, options).imageSlots();
   } finally {
     await channel.close().catch(() => {});
   }
+}
+
+/**
+ * The image in each of the ring's slots: which one runs, and whether it is
+ * confirmed. Slot 0 holds the running firmware, slot 1 the previous one or an
+ * update on its way in.
+ *
+ * Rejects with RingBusy while `updateFirmware` is running on this session;
+ * several calls at once are answered one after the other.
+ */
+export async function readImageSlots(session: RingSession, options: { timeoutMs?: number } = {}): Promise<ImageSlot[]> {
+  if (updating.has(session)) {
+    throw new RingBusy('A firmware update is running on this ring; its image slots can be read when it has finished.');
+  }
+  return inTurn(session, () => readSlots(session, options));
 }
 
 /**
@@ -138,36 +159,39 @@ export async function updateFirmware(
   });
   try {
     report('prepare');
-    const channel = await openChannel(session);
-    try {
-      const client = new SmpClient(channel, { timeoutMs: options.requestTimeoutMs });
-      const before = await client.imageSlots();
-      if (before.some((slot) => slot.active && slot.confirmed && slot.hash === parsed.hash)) {
-        return { image: parsed, slots: before, alreadyCurrent: true };
-      }
-      await client.negotiate();
+    // A read of the slots that is still under way finishes first.
+    const current = await inTurn(session, async (): Promise<ImageSlot[] | null> => {
+      const channel = await openChannel(session);
+      try {
+        const client = new SmpClient(channel, { timeoutMs: options.requestTimeoutMs });
+        const before = await client.imageSlots();
+        if (before.some((slot) => slot.active && slot.confirmed && slot.hash === parsed.hash)) return before;
+        await client.negotiate();
 
-      report('upload');
-      await client.upload(image, sha256(image), (sent) => {
-        sentBytes = sent;
         report('upload');
-      });
+        await client.upload(image, sha256(image), (sent) => {
+          sentBytes = sent;
+          report('upload');
+        });
 
-      report('verify');
-      const uploaded = await client.imageSlots();
-      if (!uploaded.some((slot) => !slot.active && slot.hash === parsed.hash)) {
-        fail("The image in the ring's spare slot is not the one that was sent.");
+        report('verify');
+        const uploaded = await client.imageSlots();
+        if (!uploaded.some((slot) => !slot.active && slot.hash === parsed.hash)) {
+          fail("The image in the ring's spare slot is not the one that was sent.");
+        }
+
+        report('activate');
+        await client.markForTest(Uint8Array.from(parsed.hash.match(/../g)!, (byte) => parseInt(byte, 16)));
+
+        report('reboot');
+        dropped = false;
+        await client.reset();
+        return null;
+      } finally {
+        await channel.close().catch(() => {});
       }
-
-      report('activate');
-      await client.markForTest(Uint8Array.from(parsed.hash.match(/../g)!, (byte) => parseInt(byte, 16)));
-
-      report('reboot');
-      dropped = false;
-      await client.reset();
-    } finally {
-      await channel.close().catch(() => {});
-    }
+    });
+    if (current) return { image: parsed, slots: current, alreadyCurrent: true };
     for (const limit = performance.now() + 20_000; !dropped; await sleep(100)) {
       if (performance.now() > limit) fail('The ring did not restart.');
     }
@@ -179,7 +203,7 @@ export async function updateFirmware(
       let state = 'has not come back';
       if (session.isConnected) {
         try {
-          const slots = await readImageSlots(session, { timeoutMs: options.requestTimeoutMs });
+          const slots = await inTurn(session, () => readSlots(session, { timeoutMs: options.requestTimeoutMs }));
           const active = slots.find((slot) => slot.active);
           if (active && active.hash === parsed.hash && active.confirmed) {
             return { image: parsed, slots, alreadyCurrent: false };

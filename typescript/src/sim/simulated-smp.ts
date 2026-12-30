@@ -42,7 +42,10 @@ export class SimulatedSmp {
   /** Length of every write received, oldest first. */
   readonly writes: number[] = [];
 
-  private channel: SmpChannel | null = null;
+  // Like the characteristic it stands for: every open channel sees every answer, and pieces written through
+  // different channels land in the same request.
+  private readonly channels = new Set<SmpChannel>();
+  private link = 0;
   private incoming: Uint8Array = new Uint8Array(0);
   private upload: { sha: string; data: Uint8Array; received: number } | null = null;
 
@@ -69,17 +72,17 @@ export class SimulatedSmp {
         this.receive(data.slice());
       },
       close: async () => {
-        if (this.channel === channel) this.channel = null;
+        this.channels.delete(channel);
       },
     };
-    this.channel = channel;
-    this.incoming = new Uint8Array(0);
+    this.channels.add(channel);
     return channel;
   }
 
   /** The link went down: a request in pieces is forgotten. */
   linkDown(): void {
-    this.channel = null;
+    this.channels.clear();
+    this.link += 1;
     this.incoming = new Uint8Array(0);
   }
 
@@ -149,12 +152,14 @@ export class SimulatedSmp {
     const out = new Uint8Array(8 + indefinite.length);
     out.set([(frame[0]! & 0x18) | (op + 1), 0, indefinite.length >> 8, indefinite.length & 0xff, frame[4]!, frame[5]!, frame[6]!, id]);
     out.set(indefinite, 8);
-    const channel = this.channel;
+    const link = this.link;
     if (this.dropAnswers > 0) this.dropAnswers -= 1;
     else {
       setTimeout(() => {
-        if (this.channel !== channel || !channel) return;
-        for (let at = 0; at < out.length; at += this.attMtu - 3) channel.onData?.(out.slice(at, at + this.attMtu - 3));
+        if (this.link !== link) return;
+        for (let at = 0; at < out.length; at += this.attMtu - 3) {
+          for (const channel of [...this.channels]) channel.onData?.(out.slice(at, at + this.attMtu - 3));
+        }
       }, this.ring.delayMs);
     }
     if (restart) setTimeout(() => this.ring.restart(), this.ring.delayMs + 5);
