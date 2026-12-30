@@ -17,7 +17,7 @@ from synosdk.tools import dump
 from synosdk.types import ImuConfig
 
 DATA = Path(__file__).resolve().parents[2] / "conformance" / "decode"
-VECTORS = [("edge", 35), ("generated", 1671)]
+VECTORS = [("edge", 43), ("generated", 1680)]
 SRC = Path(__file__).resolve().parents[1] / "src"
 
 
@@ -85,7 +85,7 @@ def test_imu_line_format_key_order_and_six_decimals():
         odr_hz=240,
         seq=9,
         t_dev_us=1000,
-        samples=[pb.ImuSample(ax=8197, ay=-1, gz=100)],
+        samples=[pb.ImuSample(ax=8197, ay=-1, gz=100, qvar=-39)],
         orientation=struct.pack("<hhh", 0, 0, 32767),
     )
     code, lines = run(f"imu {batch.SerializeToString().hex()}\n")
@@ -93,10 +93,10 @@ def test_imu_line_format_key_order_and_six_decimals():
     assert lines == [
         '{"ch":"imu","seq":9,"i":0,"t_dev_us":1000,'
         '"a":[1.000034,-0.000122,0.000000],"g":[0.000000,0.000000,7.000000],'
-        '"q":[0.000000,0.000000,0.000000,1.000000]}'
+        '"q":[0.000000,0.000000,0.000000,1.000000],"qvar_mv":-0.500000}'
     ]
     row = json.loads(lines[0])
-    assert list(row) == ["ch", "seq", "i", "t_dev_us", "a", "g", "q"]
+    assert list(row) == ["ch", "seq", "i", "t_dev_us", "a", "g", "q", "qvar_mv"]
     assert " " not in lines[0]
 
 

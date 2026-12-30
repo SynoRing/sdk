@@ -12,11 +12,12 @@ payload). Blank lines and lines starting with ``#`` are skipped.
 
 Output, one JSON object per line, keys in this order, no spaces:
 
-    {"ch":"imu","seq":N,"i":k,"t_dev_us":T,"a":[ax,ay,az],"g":[gx,gy,gz],"q":[w,x,y,z]}
+    {"ch":"imu","seq":N,"i":k,"t_dev_us":T,"a":[ax,ay,az],"g":[gx,gy,gz],"q":[w,x,y,z],"qvar_mv":V}
     {"ch":"touch","t_dev_us":T,"active":true,"position":0.500000,"sensors":[..]}
 
 An IMU frame gives one line per sample (``i`` is the index in the batch);
-``a`` is in g, ``g`` in degrees/s, ``q`` is null without orientation, and
+``a`` is in g, ``g`` in degrees/s, ``q`` is null without orientation,
+``qvar_mv`` is the Qvar count over 78 (0 when the sample carries none), and
 ``position`` is null when not touched. Floats have exactly 6 decimals.
 
 A line that cannot be decoded is reported on stderr and skipped; the exit
@@ -42,8 +43,10 @@ def dump_frame(channel, payload, accel_fs_g=4, gyro_fs_dps=2000):
         return [
             f'{{"ch":"imu","seq":{p.seq},"i":{i},"t_dev_us":{t},'
             f'"a":{_floats(accel)},"g":{_floats(gyro)},'
-            f'"q":{"null" if q is None else _floats(q)}}}'
-            for i, (t, accel, gyro, q) in enumerate(codec.imu_samples(p, accel_fs_g, gyro_fs_dps))
+            f'"q":{"null" if q is None else _floats(q)},"qvar_mv":{qvar_mv:.6f}}}'
+            for i, (t, accel, gyro, q, qvar_mv) in enumerate(
+                codec.imu_samples(p, accel_fs_g, gyro_fs_dps)
+            )
         ]
     if channel == "touch":
         p = pb.TouchFrame.FromString(payload)

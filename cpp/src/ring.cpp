@@ -195,6 +195,8 @@ TouchConfig Ring::set_touch_config(const TouchConfig& config) {
     return session().set_touch_config(config);
 }
 
+TouchConfig Ring::recalibrate_touch() { return session().recalibrate_touch(); }
+
 void Ring::set_power_policy(const PowerPolicy& policy) { session().set_power_policy(policy); }
 
 double Ring::link_timeout(double minimum_s) const { return session().link_timeout(minimum_s); }

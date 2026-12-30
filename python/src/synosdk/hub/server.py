@@ -223,6 +223,8 @@ class Hub:
             await self.ring.set_name(args["name"])
         elif method == "set_touch_config":
             return codec.json_value(await self.ring.set_touch_config(TouchConfig(**args)))
+        elif method == "recalibrate_touch":
+            await self.ring.recalibrate_touch()
         elif method == "get_device_status":
             await self.ring.status()
         elif method == "get_device_time":

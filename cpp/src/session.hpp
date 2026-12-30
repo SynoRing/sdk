@@ -98,6 +98,7 @@ public:
     void stop_stream();
     void set_name(const std::string& name);
     TouchConfig set_touch_config(const TouchConfig& config);
+    TouchConfig recalibrate_touch();
     void set_power_policy(const PowerPolicy& policy);
     double link_timeout(double minimum_s) const;
 

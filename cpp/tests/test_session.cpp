@@ -88,9 +88,10 @@ TEST(session, handshake_reads_identity_and_subscribes) {
     CHECK(ring.is_connected());
     const DeviceInfo info = ring.info();
     CHECK_EQ(info.serial, std::string("0123456789abcdef"));
-    CHECK_EQ(info.proto_version, 100u);
+    CHECK_EQ(info.proto_version, 101u);
     CHECK_EQ(info.address, std::string("AA:BB:CC:DD:EE:01"));
     CHECK(info.capabilities.orientation);
+    CHECK(!info.capabilities.qvar);
     CHECK_EQ(ring.cached_status().boot_id, 0x1111ull);
     CHECK_EQ(ring.status().fw_version, std::string("0.1.0"));
     CHECK_EQ(ring.clock().boot_id, 0x1111ull);
@@ -121,9 +122,9 @@ TEST(session, protocol_version_constants_and_format) {
     CHECK_EQ(format_protocol_version(10203), std::string("1.2.3"));
     CHECK_EQ(format_protocol_version(4294967295u), std::string("429496.72.95"));
     // Built for 0.1.0; accepts every 0.1.x.
-    CHECK_EQ(std::string(protocol_version), std::string("0.1.0"));
+    CHECK_EQ(std::string(protocol_version), std::string("0.1.1"));
     CHECK_EQ(format_protocol_version(protocol_version_number), std::string(protocol_version));
-    CHECK_EQ(protocol_version_number, 100u);
+    CHECK_EQ(protocol_version_number, 101u);
     CHECK_EQ(protocol_version_min, 100u);
     CHECK_EQ(protocol_version_max, 199u);
 }
@@ -420,8 +421,162 @@ TEST(session, arguments_are_validated_before_anything_is_sent) {
     ring.set_power_policy(PowerPolicy{});
     TouchConfig tuned;
     tuned.enter_threshold = 200;
-    CHECK(ring.set_touch_config(tuned) == tuned);
+    // The request carries no per-electrode lists; the readback has the ring's.
+    TouchConfig read_back = tuned;
+    read_back.electrode_sensitivity_offset.assign(6, 0);
+    read_back.electrode_gain_pct.assign(6, 100);
+    CHECK(ring.set_touch_config(tuned) == read_back);
     CHECK(t->commands() == names({"set_device_name", "set_power_policy", "set_touch_config"}));
+}
+
+// --- touch tuning -----------------------------------------------------------
+
+TEST(session, per_electrode_touch_tuning_round_trip) {
+    auto t = std::make_shared<MockTransport>();
+    Ring ring = Ring::connect(options_for(t));
+    std::atomic<int> notified{0};
+    ring.on_status([&](const DeviceStatus&) { ++notified; });
+
+    TouchConfig plain;
+    plain.enter_threshold = 75;
+    plain.hold_threshold = 55;
+    plain.noise_floor = 25;
+    plain.release_ms = 60;
+    plain.sensitivity = 1;
+    TouchConfig tuned = plain;
+    tuned.electrode_sensitivity_offset = {-1, 0, 1, 0, 0, 2};
+    tuned.electrode_gain_pct = {222, 100, 100, 100, 100, 25};
+    CHECK(ring.set_touch_config(tuned) == tuned);
+    CHECK_EQ(notified.load(), 1);
+    const TouchConfig sent =
+        std::get<codec::SetTouchConfig>(t->decoded_commands().back().command).config;
+    CHECK(sent == tuned);
+    CHECK(*ring.status().touch_config == tuned);
+
+    // Thresholds alone: both lists survive and nothing is sent for them.
+    TouchConfig thresholds = plain;
+    thresholds.enter_threshold = 90;
+    TouchConfig expected = tuned;
+    expected.enter_threshold = 90;
+    CHECK(ring.set_touch_config(thresholds) == expected);
+    CHECK(std::get<codec::SetTouchConfig>(t->decoded_commands().back().command).config ==
+          thresholds);
+
+    // Only one list given: the other is kept.
+    TouchConfig gains = plain;
+    gains.electrode_gain_pct.assign(6, 100);
+    expected = tuned;
+    expected.electrode_gain_pct.assign(6, 100);
+    CHECK(ring.set_touch_config(gains) == expected);
+
+    // The ring rejects a base level that pushes a kept offset out of 0..3.
+    TouchConfig shifted = plain;
+    shifted.sensitivity = 2;
+    try {
+        ring.set_touch_config(shifted);
+        CHECK(false);
+    } catch (const CommandError& e) {
+        CHECK(e.status() == AckStatus::Range);
+    }
+    CHECK_EQ(ring.status().touch_config->sensitivity, 1u);
+}
+
+TEST(session, per_electrode_touch_tuning_is_validated_before_sending) {
+    auto t = std::make_shared<MockTransport>();
+    Ring ring = Ring::connect(options_for(t));
+    const auto rejected = [&](const TouchConfig& config) {
+        CHECK_THROWS(ring.set_touch_config(config), InvalidArgument);
+    };
+    TouchConfig config;  // sensitivity 3
+    config.electrode_gain_pct.assign(5, 100);
+    rejected(config);
+    config.electrode_gain_pct.assign(7, 100);
+    rejected(config);
+    config.electrode_gain_pct = {100, 100, 100, 100, 100, 24};
+    rejected(config);
+    config.electrode_gain_pct = {100, 100, 100, 100, 100, 401};
+    rejected(config);
+    config = TouchConfig{};
+    config.electrode_sensitivity_offset.assign(5, 0);
+    rejected(config);
+    config.electrode_sensitivity_offset.assign(7, 0);
+    rejected(config);
+    config.electrode_sensitivity_offset = {0, 0, 0, 0, 0, 1};  // 3 + 1
+    rejected(config);
+    config.electrode_sensitivity_offset = {-4, 0, 0, 0, 0, 0};
+    rejected(config);
+    CHECK(t->commands().empty());
+
+    // The limits themselves are accepted.
+    config.electrode_sensitivity_offset = {-3, 0, 0, 0, 0, 0};
+    config.electrode_gain_pct = {25, 400, 100, 100, 100, 100};
+    CHECK(ring.set_touch_config(config) == config);
+}
+
+TEST(session, per_electrode_touch_tuning_needs_protocol_0_1_1) {
+    auto t = std::make_shared<MockTransport>();
+    t->edit_device([](mock::Device& d) { d.proto_version = 100; });
+    Ring ring = Ring::connect(options_for(t));
+    TouchConfig gains;
+    gains.electrode_gain_pct.assign(6, 100);
+    TouchConfig offsets;
+    offsets.electrode_sensitivity_offset.assign(6, 0);
+    CHECK_THROWS(ring.set_touch_config(gains), Unsupported);
+    CHECK_THROWS(ring.set_touch_config(offsets), Unsupported);
+    try {
+        ring.set_touch_config(gains);
+        CHECK(false);
+    } catch (const Unsupported& e) {
+        CHECK(std::string(e.what()).find("0.1.1 or later (this one speaks 0.1.0)") !=
+              std::string::npos);
+    }
+    CHECK(t->commands().empty());  // nothing was sent
+
+    // The five scalar settings work as before and read back without lists.
+    TouchConfig plain;
+    plain.sensitivity = 1;
+    const TouchConfig back = ring.set_touch_config(plain);
+    CHECK(back == plain);
+    CHECK(back.electrode_gain_pct.empty());
+    CHECK(back.electrode_sensitivity_offset.empty());
+}
+
+TEST(session, recalibrate_touch_keeps_settings_and_reports_errors) {
+    auto t = std::make_shared<MockTransport>();
+    Ring ring = Ring::connect(options_for(t));
+    TouchConfig config;
+    config.sensitivity = 0;
+    config.electrode_gain_pct = {222, 100, 100, 100, 100, 100};
+    const TouchConfig applied = ring.set_touch_config(config);
+    std::atomic<int> notified{0};
+    ring.on_status([&](const DeviceStatus&) { ++notified; });
+    CHECK(ring.recalibrate_touch() == applied);
+    CHECK_EQ(notified.load(), 1);
+    CHECK(t->commands() == names({"set_touch_config", "recalibrate_touch"}));
+    CHECK(std::holds_alternative<codec::RecalibrateTouch>(t->decoded_commands().back().command));
+    CHECK(*ring.status().touch_config == applied);
+
+    t->reject("recalibrate_touch", AckStatus::Busy, "touch busy");
+    try {
+        ring.recalibrate_touch();
+        CHECK(false);
+    } catch (const CommandError& e) {
+        CHECK(e.status() == AckStatus::Busy);
+        CHECK_EQ(e.detail(), std::string("touch busy"));
+    }
+}
+
+TEST(session, recalibrate_touch_on_a_ring_without_the_command) {
+    auto t = std::make_shared<MockTransport>();
+    t->edit_device([](mock::Device& d) { d.proto_version = 100; });
+    t->set_touch_config(TouchConfig{});
+    Ring ring = Ring::connect(options_for(t));
+    try {
+        ring.recalibrate_touch();
+        CHECK(false);
+    } catch (const CommandError& e) {
+        CHECK(e.status() == AckStatus::Unsupported);
+    }
 }
 
 // --- IMU stream -------------------------------------------------------------
@@ -466,6 +621,7 @@ TEST(session, stream_lifecycle) {
         CHECK(batch.t_arrival_mono.has_value());
         CHECK_EQ(batch.boot_id, 0x1111ull);
         CHECK(!batch.samples[0].orientation.has_value());
+        CHECK(!batch.samples[0].qvar_mv.has_value());
 
         CHECK(wait_until([&] { return samples.load() == 2; }));
         CHECK_EQ(batches.load(), 1);
@@ -539,6 +695,33 @@ TEST(session, stream_start_failure_releases_the_slot) {
     CHECK(imu.active());
     CHECK_THROWS(ring.stream_imu(), Busy);  // but two at once is
     CHECK(imu.active());
+}
+
+TEST(session, qvar_is_reported_only_by_a_ring_with_the_electrode) {
+    for (const bool wired : {true, false}) {
+        auto t = std::make_shared<MockTransport>();
+        t->edit_device([wired](mock::Device& d) { d.qvar = wired; });
+        Ring ring = Ring::connect(options_for(t));
+        CHECK_EQ(ring.info().capabilities.qvar, wired);
+        ImuStream imu = ring.stream_imu();
+        mock::RawSample first = one_g();
+        first.qvar = 156;
+        mock::RawSample second = one_g();
+        second.qvar = -78;
+        CHECK(t->notify(Channel::Imu, mock::imu_payload(0, 1000, {first, second}, 0x1111, true)));
+        ImuBatch batch;
+        CHECK(imu.pop(batch, 2s));
+        CHECK_EQ(batch.samples.size(), 2u);
+        CHECK_EQ(batch.samples[0].qvar_mv.has_value(), wired);
+        CHECK_EQ(batch.samples[1].qvar_mv.has_value(), wired);
+        CHECK_EQ(imu.latest()->qvar_mv.has_value(), wired);
+        if (wired) {
+            CHECK_EQ(*batch.samples[0].qvar_mv, 2.0);
+            CHECK_EQ(*batch.samples[1].qvar_mv, -1.0);
+            CHECK_EQ(*imu.latest()->qvar_mv, -1.0);
+        }
+        CHECK_NEAR(batch.samples[0].accel_g.z, 1.0, 0.001);
+    }
 }
 
 TEST(session, orientation_needs_the_capability) {

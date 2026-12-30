@@ -3,7 +3,7 @@
 A C++17 SDK for the SynoRing smart ring: a BLE device with a 6-axis IMU and a
 capacitive touch strip.
 
-This is a native implementation of the ring's protocol (version 0.1.0), not a
+This is a native implementation of the ring's protocol (version 0.1.1), not a
 binding to another SDK. It has no dependencies beyond the C++ standard
 library and, for the Linux BLE backend, libsystemd. Nothing is downloaded at
 configure time.
@@ -93,6 +93,7 @@ int main() {
         s->accel_g;       // g
         s->gyro_dps;      // degrees per second
         s->orientation;   // std::optional<Quaternion>
+        s->qvar_mv;       // std::optional<double>, millivolts
         s->t_dev_us;      // device clock, microseconds
         s->t_host;        // host wall clock, Unix seconds
     }
@@ -139,12 +140,12 @@ from inside one throws `Busy`.
 `InvalidArgument`, `DecodeError`, `TransportError`. `ProtocolMismatch` says
 whether the firmware or the SDK needs updating.
 
-**Protocol version.** This SDK is built for protocol 0.1.0
+**Protocol version.** This SDK is built for protocol 0.1.1
 (`synosdk::protocol_version`) and works with every 0.1.x ring. A ring reports
 its version in `DeviceInfo::proto_version` as one number,
-`major * 10000 + minor * 100 + patch` (0.1.0 is 100); the accepted range is
+`major * 10000 + minor * 100 + patch` (0.1.1 is 101); the accepted range is
 `protocol_version_min`..`protocol_version_max`, 100..199, and
-`format_protocol_version(100)` gives `"0.1.0"`. Anything else fails the
+`format_protocol_version(101)` gives `"0.1.1"`. Anything else fails the
 handshake with `ProtocolMismatch`, for example "the ring speaks protocol
 0.2.0, this SDK supports 0.1.x: update the SDK". A ring below the range,
 including older firmware that reports 2 or 3, needs a firmware update.
@@ -167,6 +168,27 @@ adds a unit quaternion to each sample. Without the capability the request
 throws `Unsupported`. `ImuStream::zero()` makes the current pose the reference
 (SDK-side; nothing is sent to the ring), and `Quaternion` has the usual
 helpers (`rotate`, `euler`, `conjugate`, product).
+
+**Qvar.** On a ring with a Qvar electrode (`Capabilities::qvar`) every sample
+carries `qvar_mv`, the IMU's Qvar (electric charge variation) channel in
+millivolts: raw counts divided by the sensor's typical 78 counts per mV,
+unfiltered. It needs no option and is filled at sample rates up to 240 Hz; at
+480 and 960 Hz it is 0. On a ring without the electrode, and on any 0.1.0
+ring, it is empty.
+
+**Touch tuning.** `Ring::status().touch_config` is the `TouchConfig` the ring
+runs with; `Ring::set_touch_config` applies a new one and returns what the
+ring reads back. Besides the thresholds, release time and `sensitivity`, a
+config can carry `electrode_sensitivity_offset` and `electrode_gain_pct`, six
+values each in the order of `TouchFrame::sensors`: an offset added to
+`sensitivity` for that electrode (the sum stays within 0..3) and a gain in
+percent (25..400) applied to its count before the thresholds and the position
+are evaluated. An empty vector keeps what the ring has.
+`Ring::recalibrate_touch()` makes the ring take a new idle baseline without
+changing any setting; keep the strip untouched until it returns, a few
+seconds later. Both need a ring with protocol 0.1.1: on 0.1.0 the
+per-electrode values throw `Unsupported` before anything is sent, and
+`recalibrate_touch()` throws `CommandError` with `AckStatus::Unsupported`.
 
 **Reconnection.** After an unexpected loss of the link the session reconnects
 with exponential backoff, checks that it reached the same serial number
@@ -219,7 +241,7 @@ synosdk_dump --accel-fs 4 --gyro-fs 2000 < frames.txt
 Input is one payload per line, `imu <hex>` or `touch <hex>`. Output:
 
 ```json
-{"ch":"imu","seq":0,"i":1,"t_dev_us":1004167,"a":[-1.000034,0.000000,0.000000],"g":[0.000000,0.000000,7.000000],"q":null}
+{"ch":"imu","seq":0,"i":1,"t_dev_us":1004167,"a":[-1.000034,0.000000,0.000000],"g":[0.000000,0.000000,7.000000],"q":null,"qvar_mv":0.500000}
 {"ch":"touch","t_dev_us":1234900,"active":true,"position":0.470000,"sensors":[0,120,255,80,0,0]}
 ```
 
@@ -236,13 +258,16 @@ The rules behind the numbers:
 - `q` is `[w,x,y,z]`. It is present only if the batch carries exactly six
   orientation bytes per sample: `x`, `y`, `z` as little-endian int16 divided
   by 32767, and `w = sqrt(max(0, 1 - x*x - y*y - z*z))`.
+- `qvar_mv` is `raw / 78`. The tool prints it for every sample, as it has no
+  capabilities to consult; the library reports it only for a ring with
+  `Capabilities::qvar`.
 - Touch `position` is `raw / 1000` when the frame is active and `raw >= 0`,
   otherwise `null`.
 - Floats are printed with six decimals.
 
 The reference vectors are in [`conformance/decode`](../conformance) at the
 repository root and are shared with the other SDKs: `edge.txt` (hand-written
-edge cases) and `generated.txt` (319 payloads produced by `make_generated.py`
+edge cases) and `generated.txt` (321 payloads produced by `make_generated.py`
 with the official protobuf runtime and these rules, not this library).
 
 ## Protocol code
@@ -270,12 +295,18 @@ PROTOC=/path/to/nanopb/generator-bin/protoc cpp/scripts/gen_proto.sh
 
 ## What is and is not verified
 
-Verified on macOS (Apple silicon, Apple clang) by `ctest`: 77 test cases in
-five suites, plus two end-to-end tests of `synosdk_dump`.
+The test suite has 85 test cases in five suites, plus two end-to-end tests of
+`synosdk_dump`. The 77 that cover protocol 0.1.0 were verified on macOS (Apple
+silicon, Apple clang) by `ctest`. All 85, with the parts added for protocol
+0.1.1 (Qvar, touch recalibration, per-electrode touch tuning), were run on
+Linux (x86-64) with GCC 13 and clang 18 by compiling the sources directly
+with the warning flags of the CMake build and without the BlueZ backend; that
+state has not been through CMake, `ctest` or macOS.
 
 - **codec**: decoding of every message, unit conversion for every full
-  scale, per-sample timestamps, orientation, size limits, command encoding
-  checked against fixed byte strings and an independent wire-format reader.
+  scale, per-sample timestamps, orientation, Qvar, size limits, command
+  encoding checked against fixed byte strings and an independent wire-format
+  reader.
 - **clock**: calibration from round-trip probes, drift, bursts, delayed
   packets, monotonic mapping.
 - **queue**: FIFO order, overflow counting, `latest`, timeouts, close.
@@ -283,13 +314,15 @@ five suites, plus two end-to-end tests of `synosdk_dump`.
 - **session**: handshake, protocol version check (every 0.1.x accepted,
   older and newer rings refused with the side to update), device selection, acknowledgement matching, command errors and timeouts, stream
   lifecycle, callbacks, reconnection (same ring, another ring, rebooted ring,
-  attempts exhausted), clock calibration, standby, ship and reboot, all
+  attempts exhausted), clock calibration, standby, ship and reboot, touch
+  tuning and recalibration against rings of both protocol versions, all
   against a scripted mock transport.
 - **dump_edge**, **dump_generated**: the `synosdk_dump` executable reproduces
   the reference output of both shared vector sets in `conformance/decode`.
 
-The same tests pass under AddressSanitizer with UndefinedBehaviorSanitizer,
-and under ThreadSanitizer.
+The 0.1.0 tests pass under AddressSanitizer with UndefinedBehaviorSanitizer,
+and under ThreadSanitizer. The 0.1.1 state was run under AddressSanitizer with
+UndefinedBehaviorSanitizer (GCC 13, Linux); ThreadSanitizer was not run on it.
 
 Not verified:
 
@@ -297,8 +330,9 @@ Not verified:
   hardware. Timing behaviour on a real radio link (latency, clock calibration
   quality, behaviour at high data rates) is untested.
 - **The BlueZ backend**, as described above: not compiled, not run.
-- **Compilers other than Apple clang**, and any platform other than macOS.
-  GCC, MSVC and Linux builds have not been tried.
+- **The CMake build anywhere but macOS with Apple clang.** GCC and clang on
+  Linux have compiled the library, the tests and the tool only as described
+  above. MSVC has not been tried.
 
 ### Running the sanitizers
 

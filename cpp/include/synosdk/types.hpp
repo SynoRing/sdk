@@ -118,6 +118,8 @@ struct Capabilities {
     /// Orientation updates at `odr_hz` up to this rate; above it, values
     /// update at this rate and repeat between updates.
     std::uint32_t orientation_max_hz = 0;
+    /// A Qvar electrode is wired (`ImuSample::qvar_mv`).
+    bool qvar = false;
 };
 
 /// Static identity, read once per connection.
@@ -127,7 +129,7 @@ struct DeviceInfo {
     std::string hw_revision;
     std::string fw_version;
     /// Protocol version as on the wire: `major * 10000 + minor * 100 + patch`
-    /// (0.1.0 is 100). See `format_protocol_version`.
+    /// (0.1.1 is 101). See `format_protocol_version`.
     std::uint32_t proto_version = 0;
     std::string address;  ///< Transport address the device was reached at.
     std::string name;
@@ -177,18 +179,34 @@ struct PowerPolicy {
 /// Touch tuning. `sensitivity`: 0 = 0.1, 1 = 0.2, 2 = 0.3, 3 = 0.4 pF per 50
 /// counts (3 is the lowest gain). Changing it recalibrates the touch
 /// controller: keep fingers off the strip until the call returns.
+///
+/// The two per-electrode lists (protocol 0.1.1 and later) hold six values
+/// each, in the order of `TouchFrame::sensors` (physical left to right). In a
+/// request an empty list keeps the ring's current values. A config read from
+/// the ring carries both lists, or two empty ones when the ring has no
+/// per-electrode tuning.
 struct TouchConfig {
     std::uint32_t enter_threshold = 180;
     std::uint32_t hold_threshold = 140;
     std::uint32_t noise_floor = 50;
     std::uint32_t release_ms = 40;
     std::uint32_t sensitivity = 3;
+    /// Added to `sensitivity` to give that electrode's setting in the touch
+    /// controller; every sum must stay within 0..3. Changing an effective
+    /// value recalibrates the controller like a `sensitivity` change.
+    std::vector<std::int32_t> electrode_sensitivity_offset;
+    /// Percent, 25..400, 100 = unchanged. The ring scales that electrode's
+    /// count by it before the thresholds, the noise floor and the position
+    /// are evaluated; `TouchFrame::sensors` stay unscaled.
+    std::vector<std::uint32_t> electrode_gain_pct;
 };
 
 inline bool operator==(const TouchConfig& a, const TouchConfig& b) noexcept {
     return a.enter_threshold == b.enter_threshold && a.hold_threshold == b.hold_threshold &&
            a.noise_floor == b.noise_floor && a.release_ms == b.release_ms &&
-           a.sensitivity == b.sensitivity;
+           a.sensitivity == b.sensitivity &&
+           a.electrode_sensitivity_offset == b.electrode_sensitivity_offset &&
+           a.electrode_gain_pct == b.electrode_gain_pct;
 }
 inline bool operator!=(const TouchConfig& a, const TouchConfig& b) noexcept { return !(a == b); }
 
@@ -220,6 +238,11 @@ struct ImuSample {
     Vec3 gyro_dps;  ///< Angular rate in degrees per second.
     /// Sensor-to-reference rotation; present only when orientation is enabled.
     std::optional<Quaternion> orientation;
+    /// Potential at the Qvar electrode in millivolts, unfiltered, converted
+    /// with the sensor's typical 78 counts per mV. Present only on a ring with
+    /// `Capabilities::qvar`. The ring carries Qvar at IMU rates up to 240 Hz;
+    /// at 480 and 960 Hz the value is 0.
+    std::optional<double> qvar_mv;
 };
 
 /// A sequenced batch of samples, one BLE notification.

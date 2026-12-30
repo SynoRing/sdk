@@ -14,11 +14,13 @@ imu 107818052202080a2202080c28c096b1024a0700000000000000
 imu 10f001180628809bee02
 # 7. fractional period that is not a tie: 1041.7 (x1 -> 1042, x2 -> 2083, x3 -> 3125)
 imu 10c007180822002200220022002880a4e80339cdcccccccc469040
-# 8. touch: active, released (position -1), both ends of the strip, negative raw counts
+# 8. Qvar: raw / 78 mV; +-1 mV, +-1 count, half a mV, the int16 limits, and a sample without it
+imu 10f00118092207088a8001389c012203389b0122023802220238012202384e220438feff03220438ffff0322002880a4e803
+# 9. touch: active, released (position -1), both ends of the strip, negative raw counts
 touch 1001189a0522080018e802be01060028c0a8a504
 touch 180122060000000000002880e1a704
 touch 100122079003090100000028c099aa04
 touch 100118d00f22070000000002fe032880d2ac043007
-# 9. touch: no position unless active with position >= 0
+# 10. touch: no position unless active with position >= 0
 touch 18e80728c08aaf04
 touch 100118012880c3b104

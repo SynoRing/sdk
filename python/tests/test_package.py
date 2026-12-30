@@ -51,9 +51,15 @@ def test_generated_bindings_match_the_shared_schema():
     )
     assert pb.DESCRIPTOR.package == "synoring"
     assert record_pb.DESCRIPTOR.package == "synosdk"
-    assert pb.PROTO_VERSION == _meta.PROTO_VERSION == 100
+    assert pb.PROTO_VERSION == _meta.PROTO_VERSION == 101
     assert pb.ImuBatch.DESCRIPTOR.fields_by_name["orientation"].number == 9
     assert pb.Capabilities.DESCRIPTOR.fields_by_name["orientation_max_hz"].number == 11
+    assert pb.Capabilities.DESCRIPTOR.fields_by_name["qvar"].number == 12
+    assert pb.ImuSample.DESCRIPTOR.fields_by_name["qvar"].number == 7
+    assert pb.Command.DESCRIPTOR.fields_by_name["recalibrate_touch"].number == 12
+    touch = pb.TouchConfig.DESCRIPTOR.fields_by_name
+    assert touch["electrode_sensitivity_offset"].number == 6
+    assert touch["electrode_gain_pct"].number == 7
 
 
 def test_pyproject_declares_the_agreed_metadata():
@@ -94,7 +100,7 @@ def test_cli_parser_has_no_name_selector(capsys):
         parser.parse_args(["info", "--name", "SynoRing_0001"])
     with pytest.raises(SystemExit):
         parser.parse_args(["--version"])
-    assert capsys.readouterr().out.strip() == "synosdk 0.1.0 (protocol 0.1.0)"
+    assert capsys.readouterr().out.strip() == "synosdk 0.1.0 (protocol 0.1.1)"
     dump = parser.parse_args(["dump", "--gyro-fs", "250"])
     assert (dump.accel_fs, dump.gyro_fs) == (4, 250) and not hasattr(dump, "serial")
 
@@ -111,7 +117,7 @@ def test_cli_info_shows_the_dotted_protocol_version(monkeypatch, capsys):
     monkeypatch.setattr(cli, "Ring", Connector)
     assert cli.main(["info", "--serial", SERIAL]) == 0
     shown = json.loads(capsys.readouterr().out)
-    assert shown["info"]["proto_version"] == 100 and shown["info"]["protocol"] == "0.1.0"
+    assert shown["info"]["proto_version"] == 101 and shown["info"]["protocol"] == "0.1.1"
     assert shown["info"]["serial"] == SERIAL and "battery" in shown["status"]
     assert selectors["serial"] == SERIAL and selectors["address"] is None
 
@@ -147,6 +153,7 @@ def test_cli_replay_prints_json_rows(tmp_path, capsys):
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith('{"hdr"')
     assert '"ch": "imu"' in lines[1] and '"orientation": null' in lines[1]
+    assert '"qvar_mv": null' in lines[1]
 
 
 def test_binary_recording_is_never_mistaken_for_jsonl(tmp_path):
@@ -172,7 +179,9 @@ def test_numpy_arrays_from_samples_and_recordings(tmp_path):
     from synosdk.clock import DeviceClock
     from synosdk.types import ImuConfig
 
-    plain = pb.ImuBatch(odr_hz=240, t_dev_us=1000, samples=[pb.ImuSample(ax=8197, gz=100)])
+    plain = pb.ImuBatch(
+        odr_hz=240, t_dev_us=1000, samples=[pb.ImuSample(ax=8197, gz=100, qvar=156)]
+    )
     oriented = pb.ImuBatch(
         odr_hz=240,
         t_dev_us=9000,
@@ -181,14 +190,19 @@ def test_numpy_arrays_from_samples_and_recordings(tmp_path):
         orientation=bytes(12),
     )
     clock = DeviceClock()
-    batches = [codec.imu(b.SerializeToString(), ImuConfig(), clock, 1.0) for b in (plain, oriented)]
+    batches = [
+        codec.imu(b.SerializeToString(), ImuConfig(), clock, 1.0, qvar=b is plain)
+        for b in (plain, oriented)
+    ]
     data = arrays.imu_arrays([batches[0], *batches[1].samples])
     assert data["t_dev_us"].tolist() == [1000, 9000, 13167]
     assert data["accel_g"].shape == (3, 3) and data["gyro_dps"][0, 2] == pytest.approx(7)
     assert np.isnan(data["orientation"][0]).all()
     assert data["orientation"][1].tolist() == [1, 0, 0, 0]
+    assert data["qvar_mv"][0] == pytest.approx(2) and np.isnan(data["qvar_mv"][1:]).all()
     empty = arrays.imu_arrays([])
     assert empty["accel_g"].shape == (0, 3) and empty["orientation"].shape == (0, 4)
+    assert empty["qvar_mv"].shape == (0,)
     path = tmp_path / "arrays.bin"
     writer = BinaryWriter(path, {"t0_host": 1.0})
     writer.packet("imu", oriented.SerializeToString(), 2.0)
@@ -196,3 +210,4 @@ def test_numpy_arrays_from_samples_and_recordings(tmp_path):
     loaded = arrays.load_imu(path)
     assert loaded["t_dev_us"].tolist() == [9000, 13167]
     assert loaded["orientation"].tolist() == [[1, 0, 0, 0], [1, 0, 0, 0]]
+    assert np.isnan(loaded["qvar_mv"]).all()  # the recording's header names no Qvar electrode

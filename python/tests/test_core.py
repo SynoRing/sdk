@@ -51,14 +51,14 @@ async def test_commands_and_early_replies():
 
 
 def test_supported_range_is_every_patch_of_the_generated_schema_version():
-    # Built for 0.1.0 (wire value 100); accepts 0.1.x, wire values 100..199.
-    assert pb.PROTO_VERSION == PROTO_VERSION == 100
+    # Built for 0.1.1 (wire value 101); accepts 0.1.x, wire values 100..199.
+    assert pb.PROTO_VERSION == PROTO_VERSION == 101
     assert (MIN_PROTO_VERSION, MAX_PROTO_VERSION) == (100, 199)
     assert (
         MIN_PROTO_VERSION == PROTO_VERSION // 100 * 100
         and MAX_PROTO_VERSION == MIN_PROTO_VERSION + 99
     )
-    assert synosdk.PROTOCOL_VERSION == PROTOCOL_VERSION == "0.1.0"
+    assert synosdk.PROTOCOL_VERSION == PROTOCOL_VERSION == "0.1.1"
     for version in range(MIN_PROTO_VERSION, MAX_PROTO_VERSION + 1):
         check_protocol_version(version)
 

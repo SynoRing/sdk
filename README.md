@@ -7,7 +7,7 @@ IMU, on-device orientation and a capacitive touch strip.
 
 | | Path | Status |
 | --- | --- | --- |
-| Wire protocol | [`proto/`](proto/PROTOCOL.md) | 0.1.0 |
+| Wire protocol | [`proto/`](proto/PROTOCOL.md) | 0.1.1 |
 | Python (`synosdk`) | [`python/`](python/README.md) | Preview. macOS, Windows, Linux |
 | C++17 (`synosdk`) | [`cpp/`](cpp/README.md) | Preview. Linux (BlueZ); other hosts through your own transport |
 | Decode vectors | [`conformance/`](conformance/README.md) | Shared by every SDK |
@@ -76,7 +76,10 @@ and [`examples/cpp`](examples/cpp).
   clock and mapped to host time by the SDK.
 - An orientation quaternion per sample from the IMU's on-chip fusion, up to
   480 Hz. There is no magnetometer: heading is relative and drifts.
-- Touch position and per-electrode values.
+- Qvar (electric charge variation) in millivolts with every sample up to
+  240 Hz, on rings that have the electrode.
+- Touch position and per-electrode values, with tuning of the thresholds and
+  of each electrode's gain, and recalibration of the idle baseline.
 - Stream profiles for low latency or loss-free recording.
 
 Rings are found by their service UUID, never by name, and need no pairing.

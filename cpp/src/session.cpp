@@ -19,6 +19,8 @@ using Clock = std::chrono::steady_clock;
 constexpr std::size_t ingress_capacity = 512;
 constexpr double clock_refresh_s = 30.0;
 constexpr int clock_probe_count = 8;
+// First protocol version (wire value of 0.1.1) with per-electrode touch tuning.
+constexpr std::uint32_t electrode_tuning_proto = 101;
 
 // The session whose callbacks the current thread is running, if any.
 thread_local const Session* tls_dispatching = nullptr;
@@ -649,11 +651,13 @@ void Session::handle_event(const Item& item) {
 
 void Session::handle_imu(const Item& item) {
     ImuConfig config;
+    bool qvar = false;
     {
         std::lock_guard<std::mutex> lock(mutex_);
         config = status_.imu_config;
+        qvar = info_.capabilities.qvar;
     }
-    ImuBatch batch = codec::decode_imu(item.data, config);
+    ImuBatch batch = codec::decode_imu(item.data, config, qvar);
     double wall_delta = 0.0;
     {
         std::lock_guard<std::mutex> lock(mutex_);
@@ -1191,14 +1195,73 @@ TouchConfig Session::set_touch_config(const TouchConfig& config) {
         throw InvalidArgument("Require noise_floor < hold_threshold < enter_threshold <= 255; "
                               "release_ms 0..250; sensitivity 0..3");
     }
+    const std::vector<std::int32_t>& offsets = config.electrode_sensitivity_offset;
+    const std::vector<std::uint32_t>& gains = config.electrode_gain_pct;
+    if (!offsets.empty()) {
+        bool valid = offsets.size() == 6;
+        for (const std::int32_t offset : offsets) {
+            const std::int64_t level = static_cast<std::int64_t>(config.sensitivity) + offset;
+            valid = valid && level >= 0 && level <= 3;
+        }
+        if (!valid) {
+            throw InvalidArgument("electrode_sensitivity_offset: six values, each "
+                                  "sensitivity + offset within 0..3");
+        }
+    }
+    if (!gains.empty()) {
+        bool valid = gains.size() == 6;
+        for (const std::uint32_t gain : gains) {
+            valid = valid && gain >= 25 && gain <= 400;
+        }
+        if (!valid) {
+            throw InvalidArgument("electrode_gain_pct: six values within 25..400");
+        }
+    }
+    if (!offsets.empty() || !gains.empty()) {
+        std::uint32_t proto = 0;
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            proto = info_.proto_version;
+        }
+        // Such a ring would skip the fields it does not know and still
+        // acknowledge.
+        if (proto < electrode_tuning_proto) {
+            throw Unsupported("Per-electrode touch tuning needs a ring with protocol 0.1.1 or "
+                              "later (this one speaks " + format_protocol_version(proto) + ").");
+        }
+    }
     // A gain change recalibrates the touch controller and saves to flash
     // before the ring acknowledges.
     command(codec::SetTouchConfig{config}, ReplyKind::None,
             std::max(8.0, as_seconds(options_.command_timeout)));
     const DeviceStatus current = status();
-    if (!current.touch_config || *current.touch_config != config) {
+    TouchConfig expected = config;
+    if (current.touch_config) {
+        // A list left empty in the request reads back as what the ring kept.
+        if (offsets.empty()) {
+            expected.electrode_sensitivity_offset =
+                current.touch_config->electrode_sensitivity_offset;
+        }
+        if (gains.empty()) {
+            expected.electrode_gain_pct = current.touch_config->electrode_gain_pct;
+        }
+    }
+    if (!current.touch_config || *current.touch_config != expected) {
         throw CommandError(AckStatus::Invalid,
                            "Touch configuration readback differs; check firmware support");
+    }
+    publish(status_callbacks_, current);
+    return *current.touch_config;
+}
+
+TouchConfig Session::recalibrate_touch() {
+    // The touch controller takes a few seconds to come back from its reset.
+    command(codec::RecalibrateTouch{}, ReplyKind::None,
+            std::max(8.0, as_seconds(options_.command_timeout)));
+    const DeviceStatus current = status();
+    if (!current.touch_config) {
+        throw CommandError(AckStatus::Invalid,
+                           "The ring reports no touch configuration after recalibrating");
     }
     publish(status_callbacks_, current);
     return *current.touch_config;

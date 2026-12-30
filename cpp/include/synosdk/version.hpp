@@ -17,13 +17,13 @@ inline constexpr const char* version = SYNOSDK_VERSION_STRING;
 /// Protocol version this SDK was built for, "major.minor.patch".
 ///
 /// On the wire (`DeviceInfo.proto_version`) a protocol version is one number,
-/// `major * 10000 + minor * 100 + patch`; 0.1.0 is 100. Additive protocol
+/// `major * 10000 + minor * 100 + patch`; 0.1.1 is 101. Additive protocol
 /// changes raise the patch number, incompatible ones the minor number while
 /// the major number is 0 (and the major number after that).
-inline constexpr const char* protocol_version = "0.1.0";
+inline constexpr const char* protocol_version = "0.1.1";
 
 /// `protocol_version` as it appears on the wire.
-inline constexpr std::uint32_t protocol_version_number = 100;
+inline constexpr std::uint32_t protocol_version_number = 101;
 
 /// Inclusive range of `DeviceInfo.proto_version` wire values this SDK can talk
 /// to: every 0.1.x. A device outside the range fails the handshake with

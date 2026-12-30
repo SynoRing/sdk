@@ -29,9 +29,10 @@ struct Device {
     std::string address = "AA:BB:CC:DD:EE:01";
     std::string serial = "0123456789abcdef";
     std::string name = "SynoRing_cdef";
-    std::uint32_t proto_version = 100;  // 0.1.0
+    std::uint32_t proto_version = 101;  // 0.1.1
     std::uint64_t boot_id = 0x1111;
     bool orientation = true;
+    bool qvar = false;
     int rssi_dbm = -50;
     std::uint32_t drops = 0;
     bool vin_present = false;
@@ -55,6 +56,9 @@ inline Bytes info_payload(const Device& d) {
         .varint(9, 0)
         .varint(10, d.orientation ? 1 : 0)
         .varint(11, d.orientation ? 240 : 0);
+    if (d.qvar) {
+        caps.varint(12, 1);
+    }
     pbwire::Writer info;
     info.varint(1, d.proto_version)
         .str(2, d.serial)
@@ -107,6 +111,14 @@ inline Bytes status_payload(const StatusFields& s) {
             .varint(3, s.touch_config.noise_floor)
             .varint(4, s.touch_config.release_ms)
             .varint(5, s.touch_config.sensitivity);
+        if (!s.touch_config.electrode_sensitivity_offset.empty()) {
+            const auto& offsets = s.touch_config.electrode_sensitivity_offset;
+            tc.packed_sint(6, std::vector<std::int64_t>(offsets.begin(), offsets.end()));
+        }
+        if (!s.touch_config.electrode_gain_pct.empty()) {
+            const auto& gains = s.touch_config.electrode_gain_pct;
+            tc.packed(7, std::vector<std::uint64_t>(gains.begin(), gains.end()));
+        }
         st.msg(20, tc);
     }
     return st.data();
@@ -114,6 +126,7 @@ inline Bytes status_payload(const StatusFields& s) {
 
 struct RawSample {
     std::int32_t ax = 0, ay = 0, az = 0, gx = 0, gy = 0, gz = 0;
+    std::int32_t qvar = 0;
 };
 
 /// Build an ImuBatch payload. `quats` holds x, y, z as raw int16 per sample;
@@ -128,6 +141,9 @@ inline Bytes imu_payload(std::uint32_t seq, std::uint64_t t_dev_us,
     for (const RawSample& s : samples) {
         pbwire::Writer sample;
         sample.sint(1, s.ax).sint(2, s.ay).sint(3, s.az).sint(4, s.gx).sint(5, s.gy).sint(6, s.gz);
+        if (s.qvar != 0) {
+            sample.sint(7, s.qvar);
+        }
         batch.msg(4, sample);
     }
     batch.varint(5, t_dev_us);
@@ -415,7 +431,9 @@ public:
             return info_payload(current_);
         }
         if (channel == Channel::Status) {
-            return status_payload(status_);
+            StatusFields status = status_;
+            status.touch_config = reported_touch();
+            return status_payload(status);
         }
         throw synosdk::TransportError("mock: channel is not readable");
     }
@@ -445,8 +463,8 @@ public:
                     ack_payload(decoded.req_id, rejected->second.first, rejected->second.second));
             } else {
                 Bytes extra;
-                apply(decoded, extra, reboot);
-                const Bytes ack = ack_payload(decoded.req_id);
+                const synosdk::AckStatus status = apply(decoded, extra, reboot);
+                const Bytes ack = ack_payload(decoded.req_id, status);
                 if (!extra.empty() && reply_before_ack_) {
                     replies.push_back(extra);
                 }
@@ -497,8 +515,28 @@ public:
     }
 
 private:
-    // Called with mutex_ held.
-    void apply(const synosdk::codec::DecodedCommand& decoded, Bytes& extra, bool& reboot) {
+    // Called with mutex_ held. The touch configuration as the ring reports
+    // it: from protocol 0.1.1 on with both per-electrode lists, before that
+    // with neither.
+    synosdk::TouchConfig reported_touch() const {
+        synosdk::TouchConfig config = status_.touch_config;
+        if (current_.proto_version < 101) {
+            config.electrode_sensitivity_offset.clear();
+            config.electrode_gain_pct.clear();
+            return config;
+        }
+        if (config.electrode_sensitivity_offset.empty()) {
+            config.electrode_sensitivity_offset.assign(6, 0);
+        }
+        if (config.electrode_gain_pct.empty()) {
+            config.electrode_gain_pct.assign(6, 100);
+        }
+        return config;
+    }
+
+    // Called with mutex_ held. Returns the status of the acknowledgement.
+    synosdk::AckStatus apply(const synosdk::codec::DecodedCommand& decoded, Bytes& extra,
+                             bool& reboot) {
         namespace codec = synosdk::codec;
         if (std::holds_alternative<codec::StartStream>(decoded.command)) {
             status_.streaming = true;
@@ -528,8 +566,34 @@ private:
             event.msg(4, reply);
             extra = event.data();
         } else if (const auto* touch = std::get_if<codec::SetTouchConfig>(&decoded.command)) {
+            // An empty list keeps the ring's values; a ring older than 0.1.1
+            // skips both lists (reported_touch drops them again).
+            synosdk::TouchConfig next = touch->config;
+            const synosdk::TouchConfig kept = reported_touch();
+            if (next.electrode_sensitivity_offset.empty()) {
+                next.electrode_sensitivity_offset = kept.electrode_sensitivity_offset;
+            }
+            if (next.electrode_gain_pct.empty()) {
+                next.electrode_gain_pct = kept.electrode_gain_pct;
+            }
+            if (current_.proto_version >= 101) {
+                if (next.electrode_sensitivity_offset.size() != 6 ||
+                    next.electrode_gain_pct.size() != 6) {
+                    return synosdk::AckStatus::Range;
+                }
+                for (const std::int32_t offset : next.electrode_sensitivity_offset) {
+                    const std::int64_t level = static_cast<std::int64_t>(next.sensitivity) + offset;
+                    if (level < 0 || level > 3) {
+                        return synosdk::AckStatus::Range;
+                    }
+                }
+            }
             status_.has_touch_config = true;
-            status_.touch_config = touch->config;
+            status_.touch_config = next;
+        } else if (std::holds_alternative<codec::RecalibrateTouch>(decoded.command)) {
+            if (current_.proto_version < 101) {
+                return synosdk::AckStatus::Unsupported;  // a command the ring does not know
+            }
         } else if (const auto* power = std::get_if<codec::PowerCommand>(&decoded.command)) {
             const bool is_reboot = power->action == synosdk::PowerAction::RebootSoft ||
                                    power->action == synosdk::PowerAction::RebootHard;
@@ -537,6 +601,7 @@ private:
         } else if (const auto* name = std::get_if<codec::SetDeviceName>(&decoded.command)) {
             current_.name = name->name;
         }
+        return synosdk::AckStatus::Ok;
     }
 
     mutable std::mutex mutex_;

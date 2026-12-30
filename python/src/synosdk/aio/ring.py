@@ -44,6 +44,8 @@ _NO_ORIENTATION = (
     "This ring's firmware does not provide orientation output "
     "(info.capabilities.orientation is false)."
 )
+#: First protocol version (wire value of 0.1.1) with per-electrode touch tuning.
+_ELECTRODE_TUNING_PROTO = 101
 
 
 class _Connection:
@@ -483,7 +485,12 @@ class Ring:
                 data = codec.status(data)
             elif channel == "imu":
                 data = codec.imu(
-                    data, self._status.imu_config, self.clock, packet.arrival, self._force_boundary
+                    data,
+                    self._status.imu_config,
+                    self.clock,
+                    packet.arrival,
+                    self._force_boundary,
+                    qvar=self.info.capabilities.qvar,
                 )
                 self._force_boundary = False
             elif channel == "touch":
@@ -703,12 +710,23 @@ class Ring:
         """Apply touch thresholds and gain; returns the values read back.
 
         The ring stores the settings before acknowledging, so they survive a
-        reboot. A gain (sensitivity) change recalibrates the sensor: keep
-        fingers clear of the touch strip until this call completes.
+        reboot. A gain change (``sensitivity`` or an electrode's effective
+        setting) recalibrates the sensor: keep fingers clear of the touch
+        strip until this call completes.
+
+        ``electrode_sensitivity_offset`` and ``electrode_gain_pct`` take six
+        values each; an empty one keeps what the ring has. They need a ring
+        with protocol 0.1.1 or later: on an older one the call raises
+        :class:`Unsupported` before anything is sent. The ring answers
+        ``RingCommandError`` with status 4 when ``sensitivity`` plus an offset
+        it kept leaves 0..3. From 0.1.1 on the returned config always carries
+        both tuples.
         """
         if not isinstance(config, TouchConfig):
             raise TypeError("config must be TouchConfig")
         values = asdict(config)
+        offsets = values.pop("electrode_sensitivity_offset")
+        gains = values.pop("electrode_gain_pct")
         if (
             any(type(v) is not int for v in values.values())
             or not 0 <= config.noise_floor < config.hold_threshold < config.enter_threshold <= 255
@@ -719,10 +737,54 @@ class Ring:
                 "Require 0 <= noise_floor < hold_threshold < enter_threshold <= 255; "
                 "release 0..250 ms; sensitivity 0..3"
             )
-        await self._command("set_touch_config", values, timeout=8)
+        if offsets and (
+            len(offsets) != 6
+            or any(type(v) is not int or not 0 <= config.sensitivity + v <= 3 for v in offsets)
+        ):
+            raise ValueError(
+                "electrode_sensitivity_offset: six integers, each sensitivity + offset within 0..3"
+            )
+        if gains and (
+            len(gains) != 6 or any(type(v) is not int or not 25 <= v <= 400 for v in gains)
+        ):
+            raise ValueError("electrode_gain_pct: six integers within 25..400")
+        if (offsets or gains) and self.info.proto_version < _ELECTRODE_TUNING_PROTO:
+            # Such a ring would skip the fields it does not know and still acknowledge.
+            raise Unsupported(
+                "Per-electrode touch tuning needs a ring with protocol 0.1.1 or later "
+                f"(this one speaks {self.info.protocol})."
+            )
+        await self._command("set_touch_config", asdict(config), timeout=8)
         status = await self.status()
-        if status.touch_config != config:
+        actual = status.touch_config
+        expected = (
+            config
+            if actual is None
+            else replace(
+                config,
+                electrode_sensitivity_offset=offsets or actual.electrode_sensitivity_offset,
+                electrode_gain_pct=gains or actual.electrode_gain_pct,
+            )
+        )
+        if actual != expected:
             raise RingCommandError(1, "Touch configuration readback differs from the request")
+        await self._publish("status", status)
+        return actual
+
+    async def recalibrate_touch(self):
+        """Re-acquire the touch baseline with the current settings; returns them.
+
+        The ring resets its touch controller, which takes a new baseline for
+        every electrode. Thresholds and gains are unchanged and nothing is
+        stored. Keep the strip untouched until this call returns (a few
+        seconds): whatever rests on it becomes the new zero. Use it when the
+        idle readings no longer sit near zero.
+
+        Needs a ring with protocol 0.1.1 or later; an older one answers
+        ``RingCommandError`` with status 2.
+        """
+        await self._command("recalibrate_touch", timeout=8)
+        status = await self.status()
         await self._publish("status", status)
         return status.touch_config
 

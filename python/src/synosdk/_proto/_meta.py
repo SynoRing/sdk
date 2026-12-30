@@ -1,4 +1,4 @@
 """Schema provenance. Do not edit; run scripts/gen_proto.py."""
 
-PROTO_VERSION = 100
-SCHEMA_SHA256 = "8262cbbd78821dfb5bf8eb28eef7ad2ca4129b7ec5d3b16e635750beff5d9ee0"
+PROTO_VERSION = 101
+SCHEMA_SHA256 = "2dac8d2fef3bda5798e7ac8723b9e59fc6f116ce9fd561d3d97d2b48897e9b1b"

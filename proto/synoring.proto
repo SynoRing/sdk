@@ -1,8 +1,8 @@
 // SynoRing wire protocol. Source of truth for the firmware and every SDK.
 // See PROTOCOL.md for the GATT layout, handshake and timing rules.
 //
-// Protocol version 0.1.0. On the wire (DeviceInfo.proto_version) a version is
-// one number: major * 10000 + minor * 100 + patch, so 0.1.0 is 100.
+// Protocol version 0.1.1. On the wire (DeviceInfo.proto_version) a version is
+// one number: major * 10000 + minor * 100 + patch, so 0.1.1 is 101.
 //
 // Compatibility: additive changes (new fields, commands, enum values) raise
 // the patch number; field numbers are never reused and receivers ignore
@@ -11,7 +11,7 @@
 syntax = "proto3";
 package synoring;
 
-enum ProtocolVersion { PROTO_UNSPECIFIED = 0; PROTO_VERSION = 100; }
+enum ProtocolVersion { PROTO_UNSPECIFIED = 0; PROTO_VERSION = 101; }
 enum StreamProfile { PROFILE_IDLE=0; PROFILE_REALTIME=1; PROFILE_RECORD=2; PROFILE_TRANSFER=3; PROFILE_CUSTOM=4; }
 message SensorInfo {
   string model = 1; uint32 id = 2; bool present = 3; uint32 electrodes = 4;
@@ -27,6 +27,8 @@ message Capabilities {
   // output rate equals odr_hz up to orientation_max_hz; above that, values
   // update at orientation_max_hz and repeat between updates.
   bool orientation = 10; uint32 orientation_max_hz = 11;
+  // 0.1.1+: a Qvar electrode is wired; ImuSample.qvar carries data.
+  bool qvar = 12;
 }
 message DeviceInfo {
   uint32 proto_version = 1; string serial = 2; string model = 3;
@@ -39,6 +41,10 @@ message DeviceInfo {
 message ImuSample {
   sint32 ax = 1; sint32 ay = 2; sint32 az = 3;
   sint32 gx = 4; sint32 gy = 5; sint32 gz = 6;
+  // LSM6DSV16BX Qvar output of the same FIFO time slot, raw LSB (78 LSB/mV
+  // typ., unfiltered, 240 Hz source). 0.1.1+; valid only when Capabilities.qvar.
+  // Carried at IMU rates up to 240 Hz; 0 at 480 and 960 Hz.
+  sint32 qvar = 7;
 }
 message ImuBatch {
   reserved 1;
@@ -211,7 +217,21 @@ message TouchConfig {
   uint32 enter_threshold = 1; uint32 hold_threshold = 2;
   uint32 noise_floor = 3; uint32 release_ms = 4;
   uint32 sensitivity = 5; // 0=0.1, 1=0.2, 2=0.3, 3=0.4 pF per 50 counts (3=lowest gain).
+  // 0.1.1+: per-electrode tuning, six entries each in the order of
+  // TouchFrame.sensors (physical left->right). DeviceStatus always carries
+  // both lists. In set_touch_config an empty list keeps the ring's current
+  // values; any other length than six is rejected.
+  // Added to `sensitivity` for that electrode's chip setting; every sum must
+  // stay within 0..3. Changing an effective value recalibrates the chip.
+  repeated sint32 electrode_sensitivity_offset = 6;
+  // Percent, 25..400, 100 = unchanged. The firmware scales that electrode's
+  // difference count by it before the thresholds, the noise floor and the
+  // position are evaluated. TouchFrame.sensors stay unscaled.
+  repeated uint32 electrode_gain_pct = 7;
 }
+// 0.1.1+: resets the touch chip so it re-acquires its baseline with the
+// current settings. Nothing may touch the strip until the Ack arrives.
+message RecalibrateTouch {}
 message StartStream {}  message StopStream {}  message GetDeviceStatus {}
 message SetImuConfig {
   uint32 odr_hz = 1; uint32 accel_fs_g = 2; uint32 gyro_fs_dps = 3; uint32 batch_size = 4;
@@ -230,6 +250,7 @@ message Command {
     PowerCommand power = 9;
     SetPowerPolicy set_power_policy = 10;
     TouchConfig set_touch_config = 11;
+    RecalibrateTouch recalibrate_touch = 12;
   }
 }
 enum AckStatus { ACK_OK=0; ACK_ERR_INVALID=1; ACK_ERR_UNSUPPORTED=2; ACK_ERR_BUSY=3; ACK_ERR_RANGE=4; }

@@ -45,6 +45,7 @@ def sample_from_row(row):
         tuple(row["accel_g"]),
         tuple(row["gyro_dps"]),
         orientation=Quaternion(*orientation) if orientation else None,
+        qvar_mv=row.get("qvar_mv"),
         **timing(row),
     )
 
@@ -73,6 +74,7 @@ def info_from_dict(d):
         PowerCapabilities(**c.get("power", {})),
         c.get("orientation", False),
         c.get("orientation_max_hz", 0),
+        c.get("qvar", False),
     )
     return DeviceInfo(
         **{k: v for k, v in d.items() if k not in ("imu", "touch", "capabilities")},
@@ -147,12 +149,14 @@ def read_frames(path):
     """Yield the header row, then ``(channel, value, t_host)`` in file order.
 
     IMU rows of a JSONL file are regrouped into their batches; binary frames
-    are decoded with the IMU configuration in effect when they were recorded.
+    are decoded with the IMU configuration in effect when they were recorded
+    and with the capabilities in the header.
     """
     current = []
     metadata = {}
     config = ImuConfig()
     clock = DeviceClock()
+    qvar = False
 
     def batch():
         first = current[0]
@@ -170,6 +174,7 @@ def read_frames(path):
         if "hdr" in row:
             if "status" in row["hdr"]:
                 config = status_from_dict(row["hdr"]["status"]).imu_config
+            qvar = bool(row["hdr"].get("info", {}).get("capabilities", {}).get("qvar", False))
             yield row
             continue
         ch = row["ch"]
@@ -177,7 +182,12 @@ def read_frames(path):
             value = row["protobuf"]
             if ch == "imu":
                 value = codec.imu(
-                    value, config, clock, row["t_host"], recorded_t_host=row["t_host"]
+                    value,
+                    config,
+                    clock,
+                    row["t_host"],
+                    recorded_t_host=row["t_host"],
+                    qvar=qvar,
                 )
                 if value is None:
                     continue  # Delayed frame from a boot that had already ended.

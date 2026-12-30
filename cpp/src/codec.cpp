@@ -87,7 +87,45 @@ TouchConfig touch_config_from(const synoring_TouchConfig& c) {
     out.noise_floor = c.noise_floor;
     out.release_ms = c.release_ms;
     out.sensitivity = c.sensitivity;
+    const std::size_t capacity =
+        sizeof(c.electrode_sensitivity_offset) / sizeof(c.electrode_sensitivity_offset[0]);
+    const std::size_t count = c.electrode_sensitivity_offset_count < capacity
+                                  ? c.electrode_sensitivity_offset_count
+                                  : capacity;
+    out.electrode_sensitivity_offset.assign(c.electrode_sensitivity_offset,
+                                            c.electrode_sensitivity_offset + count);
+    out.electrode_gain_pct = to_vector(c.electrode_gain_pct, c.electrode_gain_pct_count);
     return out;
+}
+
+// The per-electrode lists of a request. nanopb stores them in fixed arrays of
+// narrow integers, so anything that does not fit is refused here.
+void fill_electrodes(synoring_TouchConfig& p, const TouchConfig& config) {
+    const std::vector<std::int32_t>& offsets = config.electrode_sensitivity_offset;
+    const std::vector<std::uint32_t>& gains = config.electrode_gain_pct;
+    const std::size_t max_offsets =
+        sizeof(p.electrode_sensitivity_offset) / sizeof(p.electrode_sensitivity_offset[0]);
+    const std::size_t max_gains = sizeof(p.electrode_gain_pct) / sizeof(p.electrode_gain_pct[0]);
+    if (offsets.size() > max_offsets || gains.size() > max_gains) {
+        throw InvalidArgument("A per-electrode touch list is longer than the protocol allows (" +
+                              std::to_string(max_gains) + " entries)");
+    }
+    p.electrode_sensitivity_offset_count = static_cast<pb_size_t>(offsets.size());
+    for (std::size_t i = 0; i < offsets.size(); ++i) {
+        if (offsets[i] < -128 || offsets[i] > 127) {
+            throw InvalidArgument("electrode_sensitivity_offset value " +
+                                  std::to_string(offsets[i]) + " does not fit the protocol");
+        }
+        p.electrode_sensitivity_offset[i] = static_cast<std::int8_t>(offsets[i]);
+    }
+    p.electrode_gain_pct_count = static_cast<pb_size_t>(gains.size());
+    for (std::size_t i = 0; i < gains.size(); ++i) {
+        if (gains[i] > 65535) {
+            throw InvalidArgument("electrode_gain_pct value " + std::to_string(gains[i]) +
+                                  " does not fit the protocol");
+        }
+        p.electrode_gain_pct[i] = static_cast<std::uint16_t>(gains[i]);
+    }
 }
 
 diagnostics::PowerCheckpoint checkpoint_from(const synoring_PowerCheckpoint& c) {
@@ -176,6 +214,7 @@ const char* command_name(const Command& command) noexcept {
         const char* operator()(const PowerCommand&) const { return "power"; }
         const char* operator()(const SetPowerPolicy&) const { return "set_power_policy"; }
         const char* operator()(const SetTouchConfig&) const { return "set_touch_config"; }
+        const char* operator()(const RecalibrateTouch&) const { return "recalibrate_touch"; }
     };
     return std::visit(Name{}, command);
 }
@@ -236,6 +275,7 @@ DeviceInfo decode_info(const std::uint8_t* data, std::size_t size, const std::st
     caps.ship_on_battery = c.ship_on_battery;
     caps.orientation = c.orientation;
     caps.orientation_max_hz = c.orientation_max_hz;
+    caps.qvar = c.qvar;
     info.boot_id = p.boot_id;
     return info;
 }
@@ -287,7 +327,8 @@ DeviceStatus decode_status(const std::uint8_t* data, std::size_t size) {
     return status;
 }
 
-ImuBatch decode_imu(const std::uint8_t* data, std::size_t size, const ImuConfig& config) {
+ImuBatch decode_imu(const std::uint8_t* data, std::size_t size, const ImuConfig& config,
+                    bool qvar) {
     const auto p =
         decode_message<synoring_ImuBatch>(synoring_ImuBatch_fields, data, size, "ImuBatch");
     const double accel_scale = accel_scale_g(config.accel_fs_g);
@@ -350,6 +391,9 @@ ImuBatch decode_imu(const std::uint8_t* data, std::size_t size, const ImuConfig&
             rest = rest - zz;
             q.w = std::sqrt(rest > 0.0 ? rest : 0.0);
             sample.orientation = q;
+        }
+        if (qvar) {
+            sample.qvar_mv = static_cast<double>(s.qvar) / qvar_lsb_per_mv;
         }
         batch.samples.push_back(sample);
     }
@@ -483,6 +527,10 @@ Bytes encode_command(std::uint32_t req_id, const Command& command) {
             p.cmd.set_touch_config.noise_floor = c.config.noise_floor;
             p.cmd.set_touch_config.release_ms = c.config.release_ms;
             p.cmd.set_touch_config.sensitivity = c.config.sensitivity;
+            fill_electrodes(p.cmd.set_touch_config, c.config);
+        }
+        void operator()(const RecalibrateTouch&) const {
+            p.which_cmd = synoring_Command_recalibrate_touch_tag;
         }
     };
     std::visit(Fill{p}, command);
@@ -561,6 +609,9 @@ DecodedCommand decode_command(const std::uint8_t* data, std::size_t size) {
         }
         case synoring_Command_set_touch_config_tag:
             out.command = SetTouchConfig{touch_config_from(p.cmd.set_touch_config)};
+            break;
+        case synoring_Command_recalibrate_touch_tag:
+            out.command = RecalibrateTouch{};
             break;
         default:
             out.command = std::monostate{};

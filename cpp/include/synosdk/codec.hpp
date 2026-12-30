@@ -28,6 +28,7 @@ namespace synosdk {
 ///   arithmetic, rounding halves to even
 /// - touch position = raw / 1000 when active and raw >= 0, else absent
 /// - orientation component = int16 / 32767, `w = sqrt(max(0, 1 - x*x - y*y - z*z))`
+/// - Qvar [mV]   = raw / 78
 namespace codec {
 
 struct Ack {
@@ -78,12 +79,13 @@ struct SetPowerPolicy {
 struct SetTouchConfig {
     TouchConfig config;
 };
+struct RecalibrateTouch {};
 
 /// One command; `std::monostate` only appears when decoding a command kind
 /// this SDK does not know.
 using Command = std::variant<std::monostate, StartStream, StopStream, SetImuConfig,
                              GetDeviceStatus, SetStreamProfile, SetDeviceName, GetDeviceTime,
-                             PowerCommand, SetPowerPolicy, SetTouchConfig>;
+                             PowerCommand, SetPowerPolicy, SetTouchConfig, RecalibrateTouch>;
 
 /// Wire name of the command ("set_imu_config"), "unknown" for `monostate`.
 const char* command_name(const Command& command) noexcept;
@@ -93,6 +95,9 @@ const char* command_name(const Command& command) noexcept;
 double accel_scale_g(std::uint32_t accel_fs_g);
 double gyro_scale_dps(std::uint32_t gyro_fs_dps);
 
+/// Raw counts of `ImuSample.qvar` per millivolt at the electrode (typical).
+inline constexpr double qvar_lsb_per_mv = 78.0;
+
 DeviceInfo decode_info(const std::uint8_t* data, std::size_t size, const std::string& address = {});
 DeviceStatus decode_status(const std::uint8_t* data, std::size_t size);
 
@@ -101,16 +106,21 @@ DeviceStatus decode_status(const std::uint8_t* data, std::size_t size);
 /// Host times are left unset. A batch with neither `sample_period_us` nor
 /// `odr_hz`, or with a negative or non-finite period, is a `DecodeError`.
 /// Orientation is decoded when it holds exactly 6 bytes per sample and is
-/// otherwise left absent for the whole batch.
-ImuBatch decode_imu(const std::uint8_t* data, std::size_t size, const ImuConfig& config);
+/// otherwise left absent for the whole batch. `qvar` says whether the ring
+/// has a Qvar electrode (`Capabilities::qvar`); without it
+/// `ImuSample::qvar_mv` is left absent.
+ImuBatch decode_imu(const std::uint8_t* data, std::size_t size, const ImuConfig& config,
+                    bool qvar = false);
 
 /// Decode a touch frame; host times are left unset.
 TouchFrame decode_touch(const std::uint8_t* data, std::size_t size);
 
 Event decode_event(const std::uint8_t* data, std::size_t size);
 
-/// Serialize a command. Throws `InvalidArgument` for `monostate` and for a
-/// device name longer than the protocol allows (26 bytes).
+/// Serialize a command. Throws `InvalidArgument` for `monostate`, for a
+/// device name longer than the protocol allows (26 bytes) and for a
+/// per-electrode touch list the wire format cannot hold (more than six
+/// entries, an offset outside -128..127 or a gain above 65535).
 Bytes encode_command(std::uint32_t req_id, const Command& command);
 
 /// Parse a command, for simulators and custom transports.
@@ -126,8 +136,8 @@ inline DeviceInfo decode_info(const Bytes& data, const std::string& address = {}
 inline DeviceStatus decode_status(const Bytes& data) {
     return decode_status(data.data(), data.size());
 }
-inline ImuBatch decode_imu(const Bytes& data, const ImuConfig& config) {
-    return decode_imu(data.data(), data.size(), config);
+inline ImuBatch decode_imu(const Bytes& data, const ImuConfig& config, bool qvar = false) {
+    return decode_imu(data.data(), data.size(), config, qvar);
 }
 inline TouchFrame decode_touch(const Bytes& data) {
     return decode_touch(data.data(), data.size());

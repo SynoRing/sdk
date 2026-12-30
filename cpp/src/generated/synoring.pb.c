@@ -42,6 +42,9 @@ PB_BIND(synoring_PowerDiagnostics, synoring_PowerDiagnostics, AUTO)
 PB_BIND(synoring_TouchConfig, synoring_TouchConfig, AUTO)
 
 
+PB_BIND(synoring_RecalibrateTouch, synoring_RecalibrateTouch, AUTO)
+
+
 PB_BIND(synoring_StartStream, synoring_StartStream, AUTO)
 
 

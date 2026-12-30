@@ -3,6 +3,8 @@ synoring.DeviceStatus.fw_version max_size:24
 synoring.Ack.detail             max_size:48
 synoring.LogMessage.text        max_size:64
 synoring.TouchFrame.sensors     max_count:6
+synoring.TouchConfig.electrode_sensitivity_offset max_count:6 int_size:IS_8
+synoring.TouchConfig.electrode_gain_pct max_count:6 int_size:IS_16
 synoring.SensorInfo.model       max_size:16
 synoring.Capabilities.odr_hz     max_count:8
 synoring.Capabilities.accel_fs_g max_count:4

@@ -23,8 +23,9 @@ def imu_arrays(items):
 
     ``items`` is an iterable of ``ImuSample`` and/or ``ImuBatch``. Returns a
     dict of arrays with one row per sample: ``t_dev_us`` (int64), ``t_host``
-    (float64 seconds), ``accel_g`` and ``gyro_dps`` (N x 3), and
-    ``orientation`` (N x 4 as w, x, y, z; NaN rows where a sample has none).
+    (float64 seconds), ``accel_g`` and ``gyro_dps`` (N x 3), ``orientation``
+    (N x 4 as w, x, y, z; NaN rows where a sample has none) and ``qvar_mv``
+    (float64 millivolts; NaN where a sample has none).
     """
     np = _numpy()
     samples = []
@@ -40,6 +41,9 @@ def imu_arrays(items):
             [nan if s.orientation is None else tuple(s.orientation) for s in samples],
             dtype=np.float64,
         ).reshape(-1, 4),
+        "qvar_mv": np.array(
+            [nan[0] if s.qvar_mv is None else s.qvar_mv for s in samples], dtype=np.float64
+        ),
     }
 
 

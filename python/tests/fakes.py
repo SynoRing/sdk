@@ -29,6 +29,7 @@ class FakeTransport(Transport):
         self.protocol = PROTO_VERSION
         self.serial = SERIAL
         self.orientation = True
+        self.qvar = False
         self.subs = set()
         self.ingress_overflow = 0
 
@@ -54,6 +55,7 @@ class FakeTransport(Transport):
                     profiles=[0, 1, 2, 3, 4],
                     orientation=self.orientation,
                     orientation_max_hz=480 if self.orientation else 0,
+                    qvar=self.qvar,
                 ),
             ).SerializeToString()
         return pb.DeviceStatus(

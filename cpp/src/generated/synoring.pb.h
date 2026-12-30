@@ -12,7 +12,7 @@
 /* Enum definitions */
 typedef enum _synoring_ProtocolVersion { 
     synoring_ProtocolVersion_PROTO_UNSPECIFIED = 0, 
-    synoring_ProtocolVersion_PROTO_VERSION = 100 
+    synoring_ProtocolVersion_PROTO_VERSION = 101 
 } synoring_ProtocolVersion;
 
 typedef enum _synoring_StreamProfile { 
@@ -151,6 +151,12 @@ typedef struct _synoring_GetDeviceTime {
     char dummy_field;
 } synoring_GetDeviceTime;
 
+/* 0.1.1+: resets the touch chip so it re-acquires its baseline with the
+ current settings. Nothing may touch the strip until the Ack arrives. */
+typedef struct _synoring_RecalibrateTouch { 
+    char dummy_field;
+} synoring_RecalibrateTouch;
+
 typedef struct _synoring_StartStream { 
     char dummy_field;
 } synoring_StartStream;
@@ -184,6 +190,8 @@ typedef struct _synoring_Capabilities {
  update at orientation_max_hz and repeat between updates. */
     bool orientation;
     uint32_t orientation_max_hz;
+    /* 0.1.1+: a Qvar electrode is wired; ImuSample.qvar carries data. */
+    bool qvar;
 } synoring_Capabilities;
 
 typedef struct _synoring_CustomProfile { 
@@ -208,6 +216,10 @@ typedef struct _synoring_ImuSample {
     int32_t gx;
     int32_t gy;
     int32_t gz;
+    /* LSM6DSV16BX Qvar output of the same FIFO time slot, raw LSB (78 LSB/mV
+ typ., unfiltered, 240 Hz source). 0.1.1+; valid only when Capabilities.qvar.
+ Carried at IMU rates up to 240 Hz; 0 at 480 and 960 Hz. */
+    int32_t qvar;
 } synoring_ImuSample;
 
 typedef struct _synoring_LogMessage { 
@@ -294,6 +306,19 @@ typedef struct _synoring_TouchConfig {
     uint32_t noise_floor;
     uint32_t release_ms;
     uint32_t sensitivity; /* 0=0.1, 1=0.2, 2=0.3, 3=0.4 pF per 50 counts (3=lowest gain). */
+    /* 0.1.1+: per-electrode tuning, six entries each in the order of
+ TouchFrame.sensors (physical left->right). DeviceStatus always carries
+ both lists. In set_touch_config an empty list keeps the ring's current
+ values; any other length than six is rejected.
+ Added to `sensitivity` for that electrode's chip setting; every sum must
+ stay within 0..3. Changing an effective value recalibrates the chip. */
+    pb_size_t electrode_sensitivity_offset_count;
+    int8_t electrode_sensitivity_offset[6];
+    /* Percent, 25..400, 100 = unchanged. The firmware scales that electrode's
+ difference count by it before the thresholds, the noise floor and the
+ position are evaluated. TouchFrame.sensors stay unscaled. */
+    pb_size_t electrode_gain_pct_count;
+    uint16_t electrode_gain_pct[6];
 } synoring_TouchConfig;
 
 typedef struct _synoring_TouchFrame { 
@@ -384,6 +409,7 @@ typedef struct _synoring_Command {
         synoring_PowerCommand power;
         synoring_SetPowerPolicy set_power_policy;
         synoring_TouchConfig set_touch_config;
+        synoring_RecalibrateTouch recalibrate_touch;
     } cmd;
 } synoring_Command;
 
@@ -507,9 +533,9 @@ extern "C" {
 
 /* Initializer values for message structs */
 #define synoring_SensorInfo_init_default         {"", 0, 0, 0}
-#define synoring_Capabilities_init_default       {0, {0, 0, 0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, 0, 0, {_synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN}, 0, 0, 0, 0, 0}
+#define synoring_Capabilities_init_default       {0, {0, 0, 0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, 0, 0, {_synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN}, 0, 0, 0, 0, 0, 0}
 #define synoring_DeviceInfo_init_default         {0, "", "", "", "", false, synoring_SensorInfo_init_default, false, synoring_SensorInfo_init_default, false, synoring_Capabilities_init_default, "", 0}
-#define synoring_ImuSample_init_default          {0, 0, 0, 0, 0, 0}
+#define synoring_ImuSample_init_default          {0, 0, 0, 0, 0, 0, 0}
 #define synoring_ImuBatch_init_default           {0, 0, 0, {synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default, synoring_ImuSample_init_default}, 0, 0, 0, 0, {0, {0}}}
 #define synoring_TouchFrame_init_default         {0, 0, 0, {0, 0, 0, 0, 0, 0}, 0, 0}
 #define synoring_SupplyMonitor_init_default      {0, 0, 0, 0, 0, 0}
@@ -517,7 +543,8 @@ extern "C" {
 #define synoring_PowerCheckpoint_init_default    {0, 0, 0, _synoring_PowerCheckpointKind_MIN, _synoring_DiagnosticPowerAction_MIN, _synoring_PowerActionOutcome_MIN, 0, _synoring_PowerCheckpointSource_MIN}
 #define synoring_BootDiagnostics_init_default    {0, 0, 0, 0, 0, _synoring_BootCaptureStage_MIN, false, synoring_PowerCheckpoint_init_default}
 #define synoring_PowerDiagnostics_init_default   {0, 0, 0, {0, {0}}, 0, 0, 0, 0, 0, _synoring_PowerInputState_MIN, _synoring_PowerChargeState_MIN, 0, 0, false, synoring_BootDiagnostics_init_default, 0, _synoring_PowerRawPresence_MIN}
-#define synoring_TouchConfig_init_default        {0, 0, 0, 0, 0}
+#define synoring_TouchConfig_init_default        {0, 0, 0, 0, 0, 0, {0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0, 0, 0}}
+#define synoring_RecalibrateTouch_init_default   {0}
 #define synoring_StartStream_init_default        {0}
 #define synoring_StopStream_init_default         {0}
 #define synoring_GetDeviceStatus_init_default    {0}
@@ -536,9 +563,9 @@ extern "C" {
 #define synoring_PowerState_init_default         {_synoring_WakeReason_MIN, _synoring_PowerAction_MIN, 0}
 #define synoring_Event_init_default              {0, {synoring_Ack_init_default}}
 #define synoring_SensorInfo_init_zero            {"", 0, 0, 0}
-#define synoring_Capabilities_init_zero          {0, {0, 0, 0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, 0, 0, {_synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN}, 0, 0, 0, 0, 0}
+#define synoring_Capabilities_init_zero          {0, {0, 0, 0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, {0, 0, 0, 0}, 0, 0, 0, {_synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN, _synoring_StreamProfile_MIN}, 0, 0, 0, 0, 0, 0}
 #define synoring_DeviceInfo_init_zero            {0, "", "", "", "", false, synoring_SensorInfo_init_zero, false, synoring_SensorInfo_init_zero, false, synoring_Capabilities_init_zero, "", 0}
-#define synoring_ImuSample_init_zero             {0, 0, 0, 0, 0, 0}
+#define synoring_ImuSample_init_zero             {0, 0, 0, 0, 0, 0, 0}
 #define synoring_ImuBatch_init_zero              {0, 0, 0, {synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero, synoring_ImuSample_init_zero}, 0, 0, 0, 0, {0, {0}}}
 #define synoring_TouchFrame_init_zero            {0, 0, 0, {0, 0, 0, 0, 0, 0}, 0, 0}
 #define synoring_SupplyMonitor_init_zero         {0, 0, 0, 0, 0, 0}
@@ -546,7 +573,8 @@ extern "C" {
 #define synoring_PowerCheckpoint_init_zero       {0, 0, 0, _synoring_PowerCheckpointKind_MIN, _synoring_DiagnosticPowerAction_MIN, _synoring_PowerActionOutcome_MIN, 0, _synoring_PowerCheckpointSource_MIN}
 #define synoring_BootDiagnostics_init_zero       {0, 0, 0, 0, 0, _synoring_BootCaptureStage_MIN, false, synoring_PowerCheckpoint_init_zero}
 #define synoring_PowerDiagnostics_init_zero      {0, 0, 0, {0, {0}}, 0, 0, 0, 0, 0, _synoring_PowerInputState_MIN, _synoring_PowerChargeState_MIN, 0, 0, false, synoring_BootDiagnostics_init_zero, 0, _synoring_PowerRawPresence_MIN}
-#define synoring_TouchConfig_init_zero           {0, 0, 0, 0, 0}
+#define synoring_TouchConfig_init_zero           {0, 0, 0, 0, 0, 0, {0, 0, 0, 0, 0, 0}, 0, {0, 0, 0, 0, 0, 0}}
+#define synoring_RecalibrateTouch_init_zero      {0}
 #define synoring_StartStream_init_zero           {0}
 #define synoring_StopStream_init_zero            {0}
 #define synoring_GetDeviceStatus_init_zero       {0}
@@ -580,6 +608,7 @@ extern "C" {
 #define synoring_Capabilities_ship_on_battery_tag 9
 #define synoring_Capabilities_orientation_tag    10
 #define synoring_Capabilities_orientation_max_hz_tag 11
+#define synoring_Capabilities_qvar_tag           12
 #define synoring_CustomProfile_batch_size_tag    1
 #define synoring_CustomProfile_ci_min_tag        2
 #define synoring_CustomProfile_ci_max_tag        3
@@ -594,6 +623,7 @@ extern "C" {
 #define synoring_ImuSample_gx_tag                4
 #define synoring_ImuSample_gy_tag                5
 #define synoring_ImuSample_gz_tag                6
+#define synoring_ImuSample_qvar_tag              7
 #define synoring_LogMessage_level_tag            1
 #define synoring_LogMessage_t_ms_tag             2
 #define synoring_LogMessage_text_tag             3
@@ -643,6 +673,8 @@ extern "C" {
 #define synoring_TouchConfig_noise_floor_tag     3
 #define synoring_TouchConfig_release_ms_tag      4
 #define synoring_TouchConfig_sensitivity_tag     5
+#define synoring_TouchConfig_electrode_sensitivity_offset_tag 6
+#define synoring_TouchConfig_electrode_gain_pct_tag 7
 #define synoring_TouchFrame_active_tag           2
 #define synoring_TouchFrame_position_tag         3
 #define synoring_TouchFrame_sensors_tag          4
@@ -690,6 +722,7 @@ extern "C" {
 #define synoring_Command_power_tag               9
 #define synoring_Command_set_power_policy_tag    10
 #define synoring_Command_set_touch_config_tag    11
+#define synoring_Command_recalibrate_touch_tag   12
 #define synoring_PowerDiagnostics_schema_version_tag 1
 #define synoring_PowerDiagnostics_sample_seq_tag 2
 #define synoring_PowerDiagnostics_t_dev_us_tag   3
@@ -750,7 +783,8 @@ X(a, STATIC,   SINGULAR, BOOL,     ota,               7) \
 X(a, STATIC,   SINGULAR, BOOL,     hard_reset_on_battery,   8) \
 X(a, STATIC,   SINGULAR, BOOL,     ship_on_battery,   9) \
 X(a, STATIC,   SINGULAR, BOOL,     orientation,      10) \
-X(a, STATIC,   SINGULAR, UINT32,   orientation_max_hz,  11)
+X(a, STATIC,   SINGULAR, UINT32,   orientation_max_hz,  11) \
+X(a, STATIC,   SINGULAR, BOOL,     qvar,             12)
 #define synoring_Capabilities_CALLBACK NULL
 #define synoring_Capabilities_DEFAULT NULL
 
@@ -777,7 +811,8 @@ X(a, STATIC,   SINGULAR, SINT32,   ay,                2) \
 X(a, STATIC,   SINGULAR, SINT32,   az,                3) \
 X(a, STATIC,   SINGULAR, SINT32,   gx,                4) \
 X(a, STATIC,   SINGULAR, SINT32,   gy,                5) \
-X(a, STATIC,   SINGULAR, SINT32,   gz,                6)
+X(a, STATIC,   SINGULAR, SINT32,   gz,                6) \
+X(a, STATIC,   SINGULAR, SINT32,   qvar,              7)
 #define synoring_ImuSample_CALLBACK NULL
 #define synoring_ImuSample_DEFAULT NULL
 
@@ -894,9 +929,16 @@ X(a, STATIC,   SINGULAR, UINT32,   enter_threshold,   1) \
 X(a, STATIC,   SINGULAR, UINT32,   hold_threshold,    2) \
 X(a, STATIC,   SINGULAR, UINT32,   noise_floor,       3) \
 X(a, STATIC,   SINGULAR, UINT32,   release_ms,        4) \
-X(a, STATIC,   SINGULAR, UINT32,   sensitivity,       5)
+X(a, STATIC,   SINGULAR, UINT32,   sensitivity,       5) \
+X(a, STATIC,   REPEATED, SINT32,   electrode_sensitivity_offset,   6) \
+X(a, STATIC,   REPEATED, UINT32,   electrode_gain_pct,   7)
 #define synoring_TouchConfig_CALLBACK NULL
 #define synoring_TouchConfig_DEFAULT NULL
+
+#define synoring_RecalibrateTouch_FIELDLIST(X, a) \
+
+#define synoring_RecalibrateTouch_CALLBACK NULL
+#define synoring_RecalibrateTouch_DEFAULT NULL
 
 #define synoring_StartStream_FIELDLIST(X, a) \
 
@@ -933,7 +975,8 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,set_device_name,cmd.set_device_name),   
 X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,get_device_time,cmd.get_device_time),   8) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,power,cmd.power),   9) \
 X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,set_power_policy,cmd.set_power_policy),  10) \
-X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,set_touch_config,cmd.set_touch_config),  11)
+X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,set_touch_config,cmd.set_touch_config),  11) \
+X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,recalibrate_touch,cmd.recalibrate_touch),  12)
 #define synoring_Command_CALLBACK NULL
 #define synoring_Command_DEFAULT NULL
 #define synoring_Command_cmd_start_stream_MSGTYPE synoring_StartStream
@@ -946,6 +989,7 @@ X(a, STATIC,   ONEOF,    MESSAGE,  (cmd,set_touch_config,cmd.set_touch_config), 
 #define synoring_Command_cmd_power_MSGTYPE synoring_PowerCommand
 #define synoring_Command_cmd_set_power_policy_MSGTYPE synoring_SetPowerPolicy
 #define synoring_Command_cmd_set_touch_config_MSGTYPE synoring_TouchConfig
+#define synoring_Command_cmd_recalibrate_touch_MSGTYPE synoring_RecalibrateTouch
 
 #define synoring_Ack_FIELDLIST(X, a) \
 X(a, STATIC,   SINGULAR, UINT32,   req_id,            1) \
@@ -1051,6 +1095,7 @@ extern const pb_msgdesc_t synoring_PowerCheckpoint_msg;
 extern const pb_msgdesc_t synoring_BootDiagnostics_msg;
 extern const pb_msgdesc_t synoring_PowerDiagnostics_msg;
 extern const pb_msgdesc_t synoring_TouchConfig_msg;
+extern const pb_msgdesc_t synoring_RecalibrateTouch_msg;
 extern const pb_msgdesc_t synoring_StartStream_msg;
 extern const pb_msgdesc_t synoring_StopStream_msg;
 extern const pb_msgdesc_t synoring_GetDeviceStatus_msg;
@@ -1082,6 +1127,7 @@ extern const pb_msgdesc_t synoring_Event_msg;
 #define synoring_BootDiagnostics_fields &synoring_BootDiagnostics_msg
 #define synoring_PowerDiagnostics_fields &synoring_PowerDiagnostics_msg
 #define synoring_TouchConfig_fields &synoring_TouchConfig_msg
+#define synoring_RecalibrateTouch_fields &synoring_RecalibrateTouch_msg
 #define synoring_StartStream_fields &synoring_StartStream_msg
 #define synoring_StopStream_fields &synoring_StopStream_msg
 #define synoring_GetDeviceStatus_fields &synoring_GetDeviceStatus_msg
@@ -1103,22 +1149,23 @@ extern const pb_msgdesc_t synoring_Event_msg;
 /* Maximum encoded size of messages (where known) */
 #define synoring_Ack_size                        57
 #define synoring_BootDiagnostics_size            72
-#define synoring_Capabilities_size               132
-#define synoring_Command_size                    60
+#define synoring_Capabilities_size               134
+#define synoring_Command_size                    80
 #define synoring_CustomProfile_size              48
-#define synoring_DeviceInfo_size                 315
-#define synoring_DeviceStatus_size               358
+#define synoring_DeviceInfo_size                 317
+#define synoring_DeviceStatus_size               400
 #define synoring_Event_size                      80
 #define synoring_GetDeviceStatus_size            0
 #define synoring_GetDeviceTime_size              0
-#define synoring_ImuBatch_size                   575
-#define synoring_ImuSample_size                  36
+#define synoring_ImuBatch_size                   647
+#define synoring_ImuSample_size                  42
 #define synoring_LogMessage_size                 78
 #define synoring_PowerCheckpoint_size            42
 #define synoring_PowerCommand_size               2
 #define synoring_PowerDiagnostics_size           166
 #define synoring_PowerState_size                 6
 #define synoring_ProfileApplied_size             26
+#define synoring_RecalibrateTouch_size           0
 #define synoring_SensorInfo_size                 31
 #define synoring_SetDeviceName_size              28
 #define synoring_SetImuConfig_size               26
@@ -1128,7 +1175,7 @@ extern const pb_msgdesc_t synoring_Event_msg;
 #define synoring_StopStream_size                 0
 #define synoring_SupplyMonitor_size              20
 #define synoring_TimeReply_size                  39
-#define synoring_TouchConfig_size                30
+#define synoring_TouchConfig_size                72
 #define synoring_TouchFrame_size                 66
 
 #ifdef __cplusplus

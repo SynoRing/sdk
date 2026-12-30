@@ -384,6 +384,7 @@ def test_blocking_and_async_apis_use_the_same_names():
         "set_imu_config",
         "set_profile",
         "set_touch_config",
+        "recalibrate_touch",
         "set_name",
         "sync_clock",
         "start_stream",

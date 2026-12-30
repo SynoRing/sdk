@@ -35,6 +35,8 @@ from .types import (
 #: Physical value of one raw count, by configured full scale.
 ACCEL_SCALE_G = {2: 0.000061, 4: 0.000122, 8: 0.000244, 16: 0.000488}
 GYRO_SCALE_DPS = {250: 0.00875, 500: 0.0175, 1000: 0.035, 2000: 0.07}
+#: Raw counts of ``ImuSample.qvar`` per millivolt at the electrode (typical).
+QVAR_LSB_PER_MV = 78
 
 
 def boot_id(value):
@@ -71,6 +73,7 @@ def info(data, address="", dis=None):
             PowerCapabilities(c.hard_reset_on_battery, c.ship_on_battery),
             c.orientation,
             c.orientation_max_hz,
+            c.qvar,
         ),
         boot_id(p.boot_id),
     )
@@ -102,6 +105,8 @@ def status(data):
             p.touch_config.noise_floor,
             p.touch_config.release_ms,
             p.touch_config.sensitivity,
+            tuple(p.touch_config.electrode_sensitivity_offset),
+            tuple(p.touch_config.electrode_gain_pct),
         )
         if p.HasField("touch_config")
         else None,
@@ -140,10 +145,12 @@ def _scale(table, full_scale, what):
 def imu_samples(p, accel_fs_g, gyro_fs_dps):
     """Clock-free decode of a parsed ``ImuBatch``.
 
-    Returns one ``(t_dev_us, accel_g, gyro_dps, orientation)`` per sample.
-    Sample ``i`` is stamped ``t_dev_us + round(i * period)``, where ``period``
-    is ``sample_period_us`` or, when that is zero, ``1e6 / odr_hz``; ``round``
-    is round-half-to-even on the double-precision product.
+    Returns one ``(t_dev_us, accel_g, gyro_dps, orientation, qvar_mv)`` per
+    sample. Sample ``i`` is stamped ``t_dev_us + round(i * period)``, where
+    ``period`` is ``sample_period_us`` or, when that is zero, ``1e6 / odr_hz``;
+    ``round`` is round-half-to-even on the double-precision product.
+    ``qvar_mv`` is ``qvar / 78`` whatever the ring's capabilities are; the
+    caller decides whether the ring has a Qvar electrode.
     """
     accel_scale = _scale(ACCEL_SCALE_G, accel_fs_g, "accelerometer")
     gyro_scale = _scale(GYRO_SCALE_DPS, gyro_fs_dps, "gyroscope")
@@ -155,12 +162,14 @@ def imu_samples(p, accel_fs_g, gyro_fs_dps):
             tuple(v * accel_scale for v in (s.ax, s.ay, s.az)),
             tuple(v * gyro_scale for v in (s.gx, s.gy, s.gz)),
             orientations[i],
+            s.qvar / QVAR_LSB_PER_MV,
         )
         for i, s in enumerate(p.samples)
     ]
 
 
-def imu(data, config, clock, arrival, force_boundary=False, recorded_t_host=None):
+def imu(data, config, clock, arrival, force_boundary=False, recorded_t_host=None, qvar=False):
+    """Decode an IMU notification; ``qvar`` is the ring's ``Capabilities.qvar``."""
     p = pb.ImuBatch.FromString(data)
     boundary = p.stream_boundary or force_boundary
     boot = boot_id(p.boot_id)
@@ -176,9 +185,21 @@ def imu(data, config, clock, arrival, force_boundary=False, recorded_t_host=None
     # Anchor passive synchronization to the newest sample; batching delay is known.
     clock.observe(p.t_dev_us + round((len(p.samples) - 1) * period), arrival)
     samples = []
-    for t, accel, gyro, orientation in imu_samples(p, config.accel_fs_g, config.gyro_fs_dps):
+    for t, accel, gyro, orientation, qvar_mv in imu_samples(
+        p, config.accel_fs_g, config.gyro_fs_dps
+    ):
         host = clock.map(t) if recorded_t_host is None else recorded_t_host + (t - p.t_dev_us) / 1e6
-        samples.append(ImuSample(t, host, accel, gyro, orientation=orientation, **metadata))
+        samples.append(
+            ImuSample(
+                t,
+                host,
+                accel,
+                gyro,
+                orientation=orientation,
+                qvar_mv=qvar_mv if qvar else None,
+                **metadata,
+            )
+        )
     return ImuBatch(
         p.t_dev_us,
         samples[0].t_host if samples else clock.map(p.t_dev_us),
@@ -231,6 +252,8 @@ def command(req_id, name, values=None):
         if isinstance(value, dict):
             for k, v in value.items():
                 setattr(getattr(field, key), k, v)
+        elif isinstance(value, (list, tuple)):
+            getattr(field, key).extend(value)
         else:
             setattr(field, key, value)
     return p.SerializeToString()

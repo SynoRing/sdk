@@ -231,7 +231,18 @@ public:
     /// Persist a new device name of 1..26 bytes of printable UTF-8.
     void set_name(const std::string& name);
     /// Apply touch tuning and return the values read back from the ring.
+    /// The per-electrode lists need a ring with protocol 0.1.1 or later
+    /// (`Unsupported` otherwise, with nothing sent); an empty list keeps what
+    /// the ring has. The ring answers `CommandError` with `AckStatus::Range`
+    /// when `sensitivity` plus an offset it kept leaves 0..3.
     TouchConfig set_touch_config(const TouchConfig& config);
+    /// Re-acquire the touch baseline with the current settings and return
+    /// them. The ring resets its touch controller; thresholds and gains are
+    /// unchanged and nothing is stored. Keep the strip untouched until the
+    /// call returns (a few seconds): whatever rests on it becomes the new
+    /// zero. A ring older than protocol 0.1.1 answers `CommandError` with
+    /// `AckStatus::Unsupported`.
+    TouchConfig recalibrate_touch();
     /// Persist the automatic standby and wake policy.
     void set_power_policy(const PowerPolicy& policy);
 

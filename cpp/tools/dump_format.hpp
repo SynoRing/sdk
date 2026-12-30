@@ -27,8 +27,9 @@ inline void append_u64(std::string& out, std::uint64_t value) {
 }
 
 /// One line per sample:
-/// {"ch":"imu","seq":N,"i":k,"t_dev_us":T,"a":[x,y,z],"g":[x,y,z],"q":[w,x,y,z]}
-/// with "q":null when the batch carries no orientation.
+/// {"ch":"imu","seq":N,"i":k,"t_dev_us":T,"a":[x,y,z],"g":[x,y,z],"q":[w,x,y,z],"qvar_mv":V}
+/// with "q":null when the batch carries no orientation. "qvar_mv" is the Qvar
+/// count over 78, 0 when the sample carries none.
 inline std::string format_imu(const synosdk::ImuBatch& batch) {
     std::string out;
     for (std::size_t i = 0; i < batch.samples.size(); ++i) {
@@ -65,6 +66,8 @@ inline std::string format_imu(const synosdk::ImuBatch& batch) {
         } else {
             out += "null";
         }
+        out += ",\"qvar_mv\":";
+        append_float(out, s.qvar_mv.value_or(0.0));
         out += "}\n";
     }
     return out;
@@ -146,7 +149,7 @@ inline bool dump_line(const std::string& line, const synosdk::ImuConfig& config,
     }
     try {
         if (channel == "imu") {
-            out = format_imu(synosdk::codec::decode_imu(payload, config));
+            out = format_imu(synosdk::codec::decode_imu(payload, config, true));
         } else if (channel == "touch") {
             out = format_touch(synosdk::codec::decode_touch(payload));
         } else {

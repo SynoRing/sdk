@@ -1,6 +1,6 @@
 # SynoRing wire protocol
 
-Protocol version **0.1.0**. This document and `synoring.proto` are the contract
+Protocol version **0.1.1**. This document and `synoring.proto` are the contract
 between the ring firmware ([SynoRing/ring-firmware](https://github.com/SynoRing/ring-firmware))
 and every SDK in this repository. `synoring.options` carries the size limits
 the firmware (nanopb) enforces.
@@ -96,7 +96,7 @@ intervals, and the interval can be hundreds of milliseconds while idle.
 
 What a ring can do is read from `DeviceInfo.caps`, never inferred from the
 firmware version string: sample rates, full-scale ranges, batch sizes,
-profiles, OTA, orientation.
+profiles, OTA, orientation, Qvar.
 
 ## Streaming
 
@@ -165,12 +165,63 @@ length (not 6 bytes per sample) as "no orientation" for the whole batch.
 - Until the fusion block has produced its first value after the stream starts,
   entries are the identity quaternion (`0, 0, 0`).
 
+### Qvar
+
+Protocol 0.1.1 and later. On a ring with a Qvar electrode
+(`Capabilities.qvar`), `ImuSample.qvar` holds the output of the IMU's Qvar
+(electric charge variation) channel for the same FIFO time slot as the motion
+data of that sample. No command enables it: it comes with the IMU stream.
+
+- The value is a raw count. In millivolts it is `raw / 78` (78 counts per mV
+  is the sensor's typical gain); it is not filtered.
+- The Qvar channel runs at 240 Hz. The field is filled at sample rates up to
+  240 Hz and is 0 at 480 and 960 Hz.
+- Without `Capabilities.qvar` the field carries no data and must be ignored.
+
 ### `TouchFrame`
 
 `position` is 0..1000 along the strip (divide by 1000), or -1 with
 `active = false` when nothing is touching. `sensors` are the per-electrode
 difference counts in physical left-to-right order; their number is
 `DeviceInfo.touch.electrodes`.
+
+### Touch tuning
+
+`DeviceStatus.touch_config` reports the settings the touch controller runs
+with, and `Command.set_touch_config` replaces them: the thresholds for
+entering and holding a touch, the noise floor, the release time and
+`sensitivity`, the controller's gain setting (0..3, 3 is the lowest gain).
+The `Ack` arrives once the controller runs with the new values, not when the
+command is received; `ACK_ERR_BUSY` means an earlier touch command is still
+being applied.
+
+Protocol 0.1.1 adds two per-electrode lists to `TouchConfig`, six entries
+each in the order of `TouchFrame.sensors`:
+
+| Field | Range | Meaning |
+| --- | --- | --- |
+| `electrode_sensitivity_offset` | `sensitivity + offset` within 0..3 | Added to `sensitivity` to give that electrode's gain setting in the controller |
+| `electrode_gain_pct` | 25..400, 100 = unchanged | The ring scales that electrode's difference count by it before the thresholds, the noise floor and the position are evaluated. `TouchFrame.sensors` stay unscaled |
+
+- `DeviceStatus.touch_config` always carries both lists.
+- In `set_touch_config` an empty list keeps the ring's current values, so a
+  host that only knows the five scalar fields does not disturb a
+  per-electrode calibration. A list of one to five entries, or a value out of
+  range, is answered with `ACK_ERR_RANGE`; that includes a new `sensitivity`
+  that pushes a kept offset out of 0..3. More than six entries exceed the
+  limit in `synoring.options`: such a command cannot be decoded and gets no
+  `Ack`.
+- A ring older than 0.1.1 ignores both lists and still answers `ACK_OK`, and
+  its status carries neither. A host checks `proto_version` before it relies
+  on them.
+- Changing `sensitivity` or an electrode's effective setting recalibrates the
+  controller, as `RecalibrateTouch` does.
+
+`Command.recalibrate_touch` (`RecalibrateTouch`, protocol 0.1.1 and later)
+resets the touch controller so that it takes a new baseline for every
+electrode with the current settings. Nothing may touch the strip from the
+command until its `Ack`, a few seconds later: whatever rests on the strip
+becomes the new zero. The settings themselves do not change.
 
 ## Time
 
@@ -199,8 +250,8 @@ To map device time to host time an SDK uses both of:
 ### Versioning
 
 The protocol version is `major.minor.patch`. `DeviceInfo.proto_version`
-carries it as one number, `major * 10000 + minor * 100 + patch`: 0.1.0 is
-`100`, 0.1.2 would be `102`, 1.0.0 would be `10000`.
+carries it as one number, `major * 10000 + minor * 100 + patch`: 0.1.1 is
+`101`, 0.1.2 would be `102`, 1.0.0 would be `10000`.
 
 - Additive changes (new fields, commands, enum values) raise the patch
   number. Field numbers are never reused.
@@ -208,6 +259,9 @@ carries it as one number, `major * 10000 + minor * 100 + patch`: 0.1.0 is
   and the major number from 1.0.0 on.
 - An SDK built for 0.1.z works with every 0.1.x ring (100..199). A lower
   number means the firmware is too old, a higher one that the SDK is.
+- `synoring.proto` marks what a patch release added ("0.1.1+"). A ring that
+  reports an earlier version does not send those fields and does not know
+  those commands.
 - What a ring can actually do is still read from `DeviceInfo.caps`, not
   inferred from the version.
 

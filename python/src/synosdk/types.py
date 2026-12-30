@@ -73,7 +73,8 @@ class Capabilities:
 
     With orientation enabled its output rate equals the ODR up to
     ``orientation_max_hz``; above that, values update at ``orientation_max_hz``
-    and repeat between updates.
+    and repeat between updates. ``qvar`` says that a Qvar electrode is wired:
+    only then do samples carry ``ImuSample.qvar_mv``.
     """
 
     odr_hz: tuple[int, ...] = ()
@@ -85,6 +86,7 @@ class Capabilities:
     power: PowerCapabilities = field(default_factory=PowerCapabilities)
     orientation: bool = False
     orientation_max_hz: int = 0
+    qvar: bool = False
 
 
 @dataclass(frozen=True)
@@ -93,7 +95,7 @@ class DeviceInfo:
 
     ``name`` is the advertised name: for display only, never used to find or
     select a ring. ``boot_id`` changes on every device boot. ``proto_version``
-    is the protocol version as sent on the wire (100 for 0.1.0); ``protocol``
+    is the protocol version as sent on the wire (101 for 0.1.1); ``protocol``
     is the same as text.
     """
 
@@ -161,6 +163,22 @@ class TouchConfig:
     sensitivity: 0=0.1, 1=0.2, 2=0.3, 3=0.4 pF per 50 counts; 3 is the lowest
     gain. Changing sensitivity recalibrates the touch controller: release the
     electrodes first. Threshold-only updates do not recalibrate.
+
+    Per-electrode tuning (protocol 0.1.1 and later): six values each, in the
+    order of ``TouchFrame.sensors`` (physical left to right).
+
+    electrode_sensitivity_offset: added to ``sensitivity`` to give that
+    electrode's setting in the touch controller; every sum must stay within
+    0..3. Changing an effective value recalibrates the controller like a
+    ``sensitivity`` change.
+
+    electrode_gain_pct: 25..400, 100 = unchanged. The ring scales that
+    electrode's count by it before the thresholds, the noise floor and the
+    position are evaluated; ``TouchFrame.sensors`` stay unscaled.
+
+    In a request an empty tuple keeps the ring's current values. A config read
+    from the ring carries both tuples, or two empty ones when the ring has no
+    per-electrode tuning. Lists are accepted and stored as tuples.
     """
 
     enter_threshold: int = 180
@@ -168,6 +186,13 @@ class TouchConfig:
     noise_floor: int = 50
     release_ms: int = 40
     sensitivity: int = 3
+    electrode_sensitivity_offset: tuple[int, ...] = ()
+    electrode_gain_pct: tuple[int, ...] = ()
+
+    def __post_init__(self):
+        # JSON (Hub, recordings) delivers lists; compare and hash as tuples.
+        for name in ("electrode_sensitivity_offset", "electrode_gain_pct"):
+            object.__setattr__(self, name, tuple(getattr(self, name)))
 
 
 @dataclass(frozen=True)
@@ -197,6 +222,11 @@ class ImuSample:
 
     ``orientation`` is None unless the stream was started with orientation
     enabled. After ``stream.zero()`` it is relative to the stored reference.
+
+    ``qvar_mv`` is the potential at the Qvar electrode in millivolts,
+    unfiltered, converted with the sensor's typical 78 counts per mV. It is
+    None unless ``info.capabilities.qvar``. The ring carries Qvar at IMU rates
+    up to 240 Hz; at 480 and 960 Hz the value is 0.
     """
 
     t_dev_us: int
@@ -208,6 +238,7 @@ class ImuSample:
     t_arrival_mono: float | None = None
     t_arrival_host: float | None = None
     orientation: Quaternion | None = None
+    qvar_mv: float | None = None
 
 
 @dataclass(frozen=True)

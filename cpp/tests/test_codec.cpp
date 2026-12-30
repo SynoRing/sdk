@@ -34,8 +34,8 @@ TEST(codec, info_decodes_identity_and_capabilities) {
     CHECK_EQ(info.model, std::string("SynoRing"));
     CHECK_EQ(info.hw_revision, std::string("v4"));
     CHECK_EQ(info.fw_version, std::string("0.1.0"));
-    CHECK_EQ(info.proto_version, 100u);
-    CHECK_EQ(format_protocol_version(info.proto_version), std::string("0.1.0"));
+    CHECK_EQ(info.proto_version, 101u);
+    CHECK_EQ(format_protocol_version(info.proto_version), std::string("0.1.1"));
     CHECK_EQ(info.address, std::string("AA:BB"));
     CHECK_EQ(info.name, std::string("SynoRing_cdef"));
     CHECK_EQ(info.boot_id, 0xfedcba9876543210ull);
@@ -56,6 +56,9 @@ TEST(codec, info_decodes_identity_and_capabilities) {
     CHECK(caps.ota);
     CHECK(caps.orientation);
     CHECK_EQ(caps.orientation_max_hz, 240u);
+    CHECK(!caps.qvar);
+    d.qvar = true;
+    CHECK(codec::decode_info(mock::info_payload(d)).capabilities.qvar);
 }
 
 TEST(codec, info_accepts_unpacked_repeated_and_unknown_fields) {
@@ -131,6 +134,47 @@ TEST(codec, status_decodes_state_and_optional_fields) {
     CHECK_EQ(s.boot_id, 0xabcull);
     CHECK_EQ(s.fw_version, std::string("0.1.1"));
     CHECK(!s.power_diagnostics.has_value());
+}
+
+TEST(codec, status_decodes_per_electrode_touch_tuning) {
+    Writer touch;
+    touch.varint(1, 75)
+        .varint(2, 55)
+        .varint(3, 25)
+        .varint(4, 60)
+        .varint(5, 1)
+        .packed_sint(6, {-1, 0, 1, 0, 0, 2})
+        .packed(7, {222, 100, 100, 100, 100, 25});
+    Writer st;
+    st.msg(20, touch);
+    const TouchConfig config = *codec::decode_status(st.data()).touch_config;
+    CHECK_EQ(config.sensitivity, 1u);
+    CHECK(config.electrode_sensitivity_offset == std::vector<std::int32_t>({-1, 0, 1, 0, 0, 2}));
+    CHECK(config.electrode_gain_pct == std::vector<std::uint32_t>({222, 100, 100, 100, 100, 25}));
+    // The lists take part in comparison.
+    TouchConfig other = config;
+    CHECK(other == config);
+    other.electrode_gain_pct[0] = 221;
+    CHECK(other != config);
+    other = config;
+    other.electrode_sensitivity_offset.clear();
+    CHECK(other != config);
+
+    // A ring older than 0.1.1 sends neither list.
+    Writer plain;
+    plain.varint(1, 75).varint(2, 55).varint(3, 25).varint(4, 60).varint(5, 1);
+    Writer old;
+    old.msg(20, plain);
+    const TouchConfig bare = *codec::decode_status(old.data()).touch_config;
+    CHECK(bare.electrode_sensitivity_offset.empty());
+    CHECK(bare.electrode_gain_pct.empty());
+
+    // The protocol allows six entries; a seventh makes the payload invalid.
+    Writer long_list;
+    long_list.packed(7, {100, 100, 100, 100, 100, 100, 100});
+    Writer bad;
+    bad.msg(20, long_list);
+    CHECK_THROWS(codec::decode_status(bad.data()), DecodeError);
 }
 
 TEST(codec, status_defaults_mean_unknown_not_false) {
@@ -258,6 +302,7 @@ TEST(codec, imu_unit_conversion_for_every_full_scale) {
     const ImuBatch b = codec::decode_imu(payload, config);
     CHECK_NEAR(b.samples[0].accel_g.x, 1.0, 0.001);
     CHECK_NEAR(b.samples[0].gyro_dps.x, 7.0, 1e-9);
+    CHECK(!b.samples[0].qvar_mv.has_value());
     CHECK_EQ(b.seq, 7u);
     CHECK_EQ(b.odr_hz, 240u);
     CHECK(!b.stream_boundary);
@@ -519,6 +564,23 @@ TEST(codec, command_wire_format) {
     body = pbwire::parse(need(top, 11).body);
     CHECK_EQ(need(body, 1).value, 200ull);
     CHECK_EQ(need(body, 5).value, 3ull);
+    // Empty per-electrode lists are not sent: the ring keeps its values.
+    CHECK(pbwire::find(body, 6) == nullptr);
+    CHECK(pbwire::find(body, 7) == nullptr);
+
+    touch.sensitivity = 1;
+    touch.electrode_sensitivity_offset = {-1, 0, 1, 0, 0, 2};
+    touch.electrode_gain_pct = {222, 100, 100, 100, 100, 25};
+    top = pbwire::parse(codec::encode_command(16, codec::SetTouchConfig{touch}));
+    body = pbwire::parse(need(top, 11).body);
+    // Packed: zigzag varints for the offsets, plain varints for the gains.
+    CHECK(need(body, 6).body == Bytes({0x01, 0x00, 0x02, 0x00, 0x00, 0x04}));
+    CHECK(need(body, 7).body == Bytes({0xde, 0x01, 100, 100, 100, 100, 25}));
+
+    top = pbwire::parse(codec::encode_command(17, codec::RecalibrateTouch{}));
+    CHECK_EQ(need(top, 1).value, 17ull);
+    CHECK_EQ(need(top, 12).wire, 2u);
+    CHECK(need(top, 12).body.empty());
 }
 
 TEST(codec, command_round_trip) {
@@ -532,6 +594,8 @@ TEST(codec, command_round_trip) {
     policy.wake_on_touch = false;
     TouchConfig touch;
     touch.sensitivity = 1;
+    touch.electrode_sensitivity_offset = {-1, 0, 1, 0, 0, 2};
+    touch.electrode_gain_pct = {25, 100, 100, 100, 100, 400};
     const std::vector<codec::Command> commands = {
         codec::StartStream{},
         codec::StopStream{},
@@ -544,6 +608,7 @@ TEST(codec, command_round_trip) {
         codec::PowerCommand{PowerAction::Ship},
         codec::SetPowerPolicy{policy},
         codec::SetTouchConfig{touch},
+        codec::RecalibrateTouch{},
     };
     std::uint32_t req_id = 0xfffffff0u;
     for (const codec::Command& command : commands) {
@@ -577,10 +642,67 @@ TEST(codec, command_round_trip) {
     CHECK_THROWS(codec::encode_command(1, codec::Command{}), InvalidArgument);
     CHECK_THROWS(codec::encode_command(1, codec::SetDeviceName{std::string(27, 'x')}),
                  InvalidArgument);
+    // Per-electrode lists the wire format cannot hold.
+    TouchConfig wide;
+    wide.electrode_gain_pct.assign(7, 100);
+    CHECK_THROWS(codec::encode_command(1, codec::SetTouchConfig{wide}), InvalidArgument);
+    wide = TouchConfig{};
+    wide.electrode_sensitivity_offset.assign(7, 0);
+    CHECK_THROWS(codec::encode_command(1, codec::SetTouchConfig{wide}), InvalidArgument);
+    wide.electrode_sensitivity_offset = {128};
+    CHECK_THROWS(codec::encode_command(1, codec::SetTouchConfig{wide}), InvalidArgument);
+    wide.electrode_sensitivity_offset = {-129};
+    CHECK_THROWS(codec::encode_command(1, codec::SetTouchConfig{wide}), InvalidArgument);
+    wide = TouchConfig{};
+    wide.electrode_gain_pct = {65536};
+    CHECK_THROWS(codec::encode_command(1, codec::SetTouchConfig{wide}), InvalidArgument);
+    // What fits is carried as given; range rules are the session's and the ring's.
+    wide.electrode_gain_pct = {65535, 0};
+    wide.electrode_sensitivity_offset = {-128, 127, 0};
+    back = codec::decode_command(codec::encode_command(1, codec::SetTouchConfig{wide}));
+    CHECK(std::get<codec::SetTouchConfig>(back.command).config == wide);
     // A command kind from a later revision decodes to "unknown".
     Writer future;
     future.varint(1, 4).msg(40, Writer{});
     CHECK(std::holds_alternative<std::monostate>(codec::decode_command(future.data()).command));
+}
+
+// --- Qvar ------------------------------------------------------------------
+
+TEST(codec, imu_decodes_qvar_only_for_a_ring_that_has_it) {
+    std::vector<mock::RawSample> samples(6);
+    const std::int32_t raw[] = {156, -78, 1, 32767, -32768, 0};
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        samples[i].ax = 100;
+        samples[i].qvar = raw[i];
+    }
+    const Bytes payload = mock::imu_payload(3, 1000000, samples, 0);
+    const ImuBatch with = codec::decode_imu(payload, ImuConfig{}, true);
+    CHECK_EQ(with.samples.size(), 6u);
+    for (std::size_t i = 0; i < samples.size(); ++i) {
+        CHECK(with.samples[i].qvar_mv.has_value());
+        // Exactly raw / 78 in double arithmetic, as the reference does.
+        CHECK_EQ(*with.samples[i].qvar_mv, raw[i] / 78.0);
+        CHECK_EQ(with.samples[i].accel_g.x, 100 * 0.000122);
+    }
+    CHECK_EQ(*with.samples[0].qvar_mv, 2.0);
+    CHECK_EQ(*with.samples[1].qvar_mv, -1.0);
+    CHECK_EQ(codec::qvar_lsb_per_mv, 78.0);
+
+    // Without the capability the field is not reported, whatever the bytes say.
+    const ImuBatch without = codec::decode_imu(payload, ImuConfig{});
+    for (const ImuSample& s : without.samples) {
+        CHECK(!s.qvar_mv.has_value());
+    }
+    CHECK(!codec::decode_imu(payload.data(), payload.size(), ImuConfig{}).samples[0].qvar_mv);
+
+    // The full sint32 range of the wire field decodes.
+    std::vector<mock::RawSample> wide(2);
+    wide[0].qvar = 2147483647;
+    wide[1].qvar = -2147483647 - 1;
+    const ImuBatch limits = codec::decode_imu(mock::imu_payload(4, 0, wide, 0), ImuConfig{}, true);
+    CHECK_EQ(*limits.samples[0].qvar_mv, 2147483647.0 / 78.0);
+    CHECK_EQ(*limits.samples[1].qvar_mv, -2147483648.0 / 78.0);
 }
 
 // --- stamping --------------------------------------------------------------
@@ -652,16 +774,29 @@ TEST(codec, dump_line_format) {
     CHECK_EQ(out, std::string(
                       "{\"ch\":\"imu\",\"seq\":41,\"i\":0,\"t_dev_us\":1000000,"
                       "\"a\":[1.000034,-0.000122,0.000000],\"g\":[7.000000,-7.000000,0.210000],"
-                      "\"q\":[1.000000,0.000000,0.000000,0.000000]}\n"
+                      "\"q\":[1.000000,0.000000,0.000000,0.000000],\"qvar_mv\":0.000000}\n"
                       "{\"ch\":\"imu\",\"seq\":41,\"i\":1,\"t_dev_us\":1004167,"
                       "\"a\":[0.000122,0.000244,0.000366],\"g\":[0.280000,0.350000,0.420000],"
-                      "\"q\":[0.661412,0.500015,-0.500015,0.250008]}\n"));
+                      "\"q\":[0.661412,0.500015,-0.500015,0.250008],\"qvar_mv\":0.000000}\n"));
 
     const Bytes plain = mock::imu_payload(5, 10, {{0, 0, 8197, 0, 0, 0}}, 0);
     CHECK(synosdk_dump::dump_line("imu\t" + pbwire::hex(plain) + "\r", config, out, error));
     CHECK_EQ(out, std::string("{\"ch\":\"imu\",\"seq\":5,\"i\":0,\"t_dev_us\":10,"
                               "\"a\":[0.000000,0.000000,1.000034],"
-                              "\"g\":[0.000000,0.000000,0.000000],\"q\":null}\n"));
+                              "\"g\":[0.000000,0.000000,0.000000],\"q\":null,"
+                              "\"qvar_mv\":0.000000}\n"));
+
+    // The tool prints Qvar for every sample: it has no capabilities to consult.
+    const Bytes qvar = mock::imu_payload(6, 20, {{0, 0, 0, 0, 0, 0, -39}, {0, 0, 0, 0, 0, 0, 1}}, 0);
+    CHECK(synosdk_dump::dump_line("imu " + pbwire::hex(qvar), config, out, error));
+    CHECK_EQ(out, std::string("{\"ch\":\"imu\",\"seq\":6,\"i\":0,\"t_dev_us\":20,"
+                              "\"a\":[0.000000,0.000000,0.000000],"
+                              "\"g\":[0.000000,0.000000,0.000000],\"q\":null,"
+                              "\"qvar_mv\":-0.500000}\n"
+                              "{\"ch\":\"imu\",\"seq\":6,\"i\":1,\"t_dev_us\":4187,"
+                              "\"a\":[0.000000,0.000000,0.000000],"
+                              "\"g\":[0.000000,0.000000,0.000000],\"q\":null,"
+                              "\"qvar_mv\":0.012821}\n"));
 
     const Bytes touch = mock::touch_payload(1234900, true, 470, {0, 120, 255, 80, 0, -2}, 1);
     CHECK(synosdk_dump::dump_line("touch " + pbwire::hex(touch), config, out, error));

@@ -615,6 +615,7 @@ for _name in (
 ):
     setattr(Ring, _name, _mirror(_AsyncRing, _name))
 Ring.set_touch_config = _mirror(_AsyncRing, "set_touch_config", 20.0)
+Ring.recalibrate_touch = _mirror(_AsyncRing, "recalibrate_touch", 20.0)
 Ring.sync_clock = _mirror(_AsyncRing, "sync_clock", 40.0)
 Ring.link_timeout.__doc__ = inspect.getdoc(_AsyncRing.link_timeout)
 Ring.stream_imu.__doc__ = (inspect.getdoc(_AsyncRing.stream_imu) or "").replace(
