@@ -12,6 +12,7 @@ one JSON line per IMU sample or touch frame:
 | --- | --- |
 | Python | `synosdk dump --accel-fs 4 --gyro-fs 2000` |
 | C++ | `synosdk_dump --accel-fs 4 --gyro-fs 2000` |
+| TypeScript | `synosdk-dump --accel-fs 4 --gyro-fs 2000` |
 
 Input, on stdin: one payload per line as `<channel> <hex>`, where the channel
 is `imu` or `touch`. Blank lines and lines starting with `#` are ignored.

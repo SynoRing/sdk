@@ -64,3 +64,31 @@ jobs:
       - run: cmake -S cpp -B build -G Ninja -DSYNOSDK_SANITIZE=ON -DSYNOSDK_WERROR=ON -DCMAKE_BUILD_TYPE=Debug
       - run: cmake --build build
       - run: ctest --test-dir build --output-on-failure
+
+  typescript:
+    name: TypeScript
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: typescript/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: typescript/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm gen:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Decode the shared vectors through the built tool
+        run: |
+          for v in edge generated; do
+            node bin/synosdk-dump.mjs --accel-fs 4 --gyro-fs 2000 < ../conformance/decode/$v.txt \
+              | cmp - ../conformance/decode/$v.expected.jsonl
+          done

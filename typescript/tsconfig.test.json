@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022", "DOM"],
+    "types": ["node", "web-bluetooth"]
+  },
+  "include": ["src", "test", "vitest.config.ts"],
+  "exclude": ["src/globals.d.ts"]
+}

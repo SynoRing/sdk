@@ -9,11 +9,12 @@ SynoRing 开发者戒指的 SDK。戒指通过 BLE 输出六轴 IMU、戒指端�
 | 通信协议 | [`proto/`](proto/PROTOCOL.md) | 0.1.1 |
 | Python（`synosdk`） | [`python/`](python/README.md) | 预览版，支持 macOS、Windows、Linux |
 | C++17（`synosdk`） | [`cpp/`](cpp/README.md) | 预览版，支持 Linux（BlueZ）；其他平台可接入自己的传输层 |
+| TypeScript（`@synolabs/ringsdk`） | [`typescript/`](typescript/README.md) | 预览版，支持浏览器和 Electron（Web Bluetooth）；其他平台可接入自己的传输层 |
 | 解码测试向量 | [`conformance/`](conformance/README.md) | 所有 SDK 共用 |
 
 戒指固件同样开源：[SynoRing/ring-firmware](https://github.com/SynoRing/ring-firmware)。
 
-> **预览版说明。** 两个 SDK 的离线测试全部通过，对共用测试向量的解码结果逐字节一致；但当前版本还没有在真实戒指上运行过，C++ 的 Linux 后端也还没有实际编译过。各语言目录下的 README 列出了已验证和未验证的具体内容。
+> **预览版说明。** 各 SDK 的离线测试全部通过，对共用测试向量的解码结果逐字节一致；但当前版本还没有在真实戒指上运行过，C++ 的 Linux 后端也还没有实际编译过。Python 和 C++ 目录下的 README 列出了已验证和未验证的具体内容。
 
 ## Python
 
@@ -80,6 +81,7 @@ SDK 按服务 UUID 发现戒指，不依赖广播名，也不需要配对。在�
 proto/         协议定义与说明
 python/        Python 包
 cpp/           C++ 库
+typescript/    TypeScript 包
 examples/      各语言的示例程序
 conformance/   所有 SDK 都必须复现的解码测试向量
 ```

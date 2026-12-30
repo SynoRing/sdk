@@ -10,6 +10,7 @@ IMU, on-device orientation and a capacitive touch strip.
 | Wire protocol | [`proto/`](proto/PROTOCOL.md) | 0.1.1 |
 | Python (`synosdk`) | [`python/`](python/README.md) | Preview. macOS, Windows, Linux |
 | C++17 (`synosdk`) | [`cpp/`](cpp/README.md) | Preview. Linux (BlueZ); other hosts through your own transport |
+| TypeScript (`@synolabs/ringsdk`) | [`typescript/`](typescript/README.md) | Preview. Browsers and Electron (Web Bluetooth); other hosts through your own transport |
 | Decode vectors | [`conformance/`](conformance/README.md) | Shared by every SDK |
 
 The ring firmware is open as well:
@@ -17,8 +18,8 @@ The ring firmware is open as well:
 
 > **Preview.** The SDKs pass their offline test suites and decode the shared
 > vectors identically, but this revision has not yet been run against a ring,
-> and the C++ Linux backend has not yet been compiled. Each package README
-> lists exactly what is and is not verified.
+> and the C++ Linux backend has not yet been compiled. The Python and C++
+> READMEs list exactly what is and is not verified.
 
 ## Python
 
@@ -101,6 +102,7 @@ it does not match.
 proto/         protocol definition and specification
 python/        Python package
 cpp/           C++ library
+typescript/    TypeScript package
 examples/      example programs per language
 conformance/   decode vectors every SDK must reproduce
 ```

@@ -1,0 +1,92 @@
+{
+  "name": "@synolabs/ringsdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for the SynoRing smart ring: IMU, orientation and touch over Bluetooth Low Energy",
+  "license": "Apache-2.0",
+  "author": "Syno Labs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SynoRing/sdk.git",
+    "directory": "typescript"
+  },
+  "homepage": "https://github.com/SynoRing/sdk/tree/main/typescript#readme",
+  "bugs": "https://github.com/SynoRing/sdk/issues",
+  "keywords": [
+    "synoring",
+    "smart-ring",
+    "ble",
+    "web-bluetooth",
+    "imu",
+    "protobuf"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./sim": {
+      "types": "./dist/sim/simulated-ring.d.ts",
+      "default": "./dist/sim/simulated-ring.js"
+    },
+    "./web-bluetooth": {
+      "types": "./dist/web-bluetooth/index.d.ts",
+      "default": "./dist/web-bluetooth/index.js"
+    },
+    "./codec": {
+      "types": "./dist/codec.d.ts",
+      "default": "./dist/codec.js"
+    },
+    "./diagnostics": {
+      "types": "./dist/diagnostics.d.ts",
+      "default": "./dist/diagnostics.js"
+    },
+    "./dump": {
+      "types": "./dist/tools/dump.d.ts",
+      "default": "./dist/tools/dump.js"
+    },
+    "./proto": {
+      "types": "./dist/gen/synoring_pb.d.ts",
+      "default": "./dist/gen/synoring_pb.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "synosdk-dump": "bin/synosdk-dump.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "test": "vitest run",
+    "gen": "node scripts/gen-proto.mjs",
+    "gen:check": "node scripts/gen-proto.mjs --check",
+    "prepack": "node scripts/clean.mjs && tsc -p tsconfig.build.json && node scripts/copy-license.mjs"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.75.0",
+    "@bufbuild/protoc-gen-es": "^2.17.0",
+    "@types/node": "^24.0.0",
+    "@types/web-bluetooth": "^0.0.22",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  }
+}

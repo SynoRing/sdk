@@ -1,0 +1,4 @@
+# Makes this directory its own pnpm root: the SDK repository is not a pnpm
+# workspace, and installs here must not pick up one further up the tree.
+packages:
+  - .

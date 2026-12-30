@@ -1,0 +1,4995 @@
+{
+ "source": {
+  "generator": "scripts/gen-fixtures.py",
+  "arrivalMs": 12500.0
+ },
+ "commands": [
+  {
+   "label": "start_stream",
+   "reqId": 1,
+   "body": {
+    "kind": "startStream"
+   },
+   "hex": "08011200"
+  },
+  {
+   "label": "stop_stream",
+   "reqId": 2,
+   "body": {
+    "kind": "stopStream"
+   },
+   "hex": "08021a00"
+  },
+  {
+   "label": "get_device_status",
+   "reqId": 3,
+   "body": {
+    "kind": "getDeviceStatus"
+   },
+   "hex": "08032a00"
+  },
+  {
+   "label": "get_device_time",
+   "reqId": 4294967295,
+   "body": {
+    "kind": "getDeviceTime"
+   },
+   "hex": "08ffffffff0f4200"
+  },
+  {
+   "label": "set_imu_config",
+   "reqId": 5,
+   "body": {
+    "kind": "setImuConfig",
+    "config": {
+     "odrHz": 480,
+     "accelFsG": 8,
+     "gyroFsDps": 1000,
+     "batchSize": 12,
+     "orientation": false
+    }
+   },
+   "hex": "0805220a08e003100818e807200c"
+  },
+  {
+   "label": "set_imu_config with orientation",
+   "reqId": 20,
+   "body": {
+    "kind": "setImuConfig",
+    "config": {
+     "odrHz": 960,
+     "accelFsG": 4,
+     "gyroFsDps": 2000,
+     "batchSize": 10,
+     "orientation": true
+    }
+   },
+   "hex": "0814220c08c007100418d00f200a2801"
+  },
+  {
+   "label": "set_stream_profile idle",
+   "reqId": 6,
+   "body": {
+    "kind": "setStreamProfile",
+    "profile": 0
+   },
+   "hex": "08063200"
+  },
+  {
+   "label": "set_stream_profile record",
+   "reqId": 7,
+   "body": {
+    "kind": "setStreamProfile",
+    "profile": 2
+   },
+   "hex": "080732020802"
+  },
+  {
+   "label": "set_stream_profile custom",
+   "reqId": 8,
+   "body": {
+    "kind": "setStreamProfile",
+    "profile": 4,
+    "custom": {
+     "batchSize": 4,
+     "ciMin": 6,
+     "ciMax": 24,
+     "latency": 3,
+     "phy": 1,
+     "onTxFull": 1,
+     "bufferMs": 250,
+     "motionGateDps": 15
+    }
+   },
+   "hex": "080832150804121108041006181820032801300138fa01400f"
+  },
+  {
+   "label": "set_stream_profile custom defaults",
+   "reqId": 9,
+   "body": {
+    "kind": "setStreamProfile",
+    "profile": 4,
+    "custom": {
+     "batchSize": 2,
+     "ciMin": 6,
+     "ciMax": 12,
+     "latency": 0,
+     "phy": 2,
+     "onTxFull": 0,
+     "bufferMs": 0,
+     "motionGateDps": 0
+    }
+   },
+   "hex": "0809320c0804120808021006180c2802"
+  },
+  {
+   "label": "set_device_name",
+   "reqId": 10,
+   "body": {
+    "kind": "setDeviceName",
+    "name": "我的戒指 R1"
+   },
+   "hex": "080a3a110a0fe68891e79a84e68892e68c87205231"
+  },
+  {
+   "label": "power standby",
+   "reqId": 11,
+   "body": {
+    "kind": "power",
+    "action": 0
+   },
+   "hex": "080b4a00"
+  },
+  {
+   "label": "power ship",
+   "reqId": 12,
+   "body": {
+    "kind": "power",
+    "action": 1
+   },
+   "hex": "080c4a020801"
+  },
+  {
+   "label": "power reboot soft",
+   "reqId": 13,
+   "body": {
+    "kind": "power",
+    "action": 2
+   },
+   "hex": "080d4a020802"
+  },
+  {
+   "label": "power reboot hard",
+   "reqId": 14,
+   "body": {
+    "kind": "power",
+    "action": 3
+   },
+   "hex": "080e4a020803"
+  },
+  {
+   "label": "set_power_policy",
+   "reqId": 15,
+   "body": {
+    "kind": "setPowerPolicy",
+    "policy": {
+     "idleTimeoutS": 1800,
+     "wakeOnTouch": true,
+     "wakeOnMotion": false,
+     "lowBatteryStandby": true
+    }
+   },
+   "hex": "080f520708880e10012001"
+  },
+  {
+   "label": "set_power_policy zeros",
+   "reqId": 16,
+   "body": {
+    "kind": "setPowerPolicy",
+    "policy": {
+     "idleTimeoutS": 0,
+     "wakeOnTouch": false,
+     "wakeOnMotion": true,
+     "lowBatteryStandby": false
+    }
+   },
+   "hex": "081052021801"
+  },
+  {
+   "label": "set_touch_config",
+   "reqId": 17,
+   "body": {
+    "kind": "setTouchConfig",
+    "config": {
+     "enterThreshold": 200,
+     "holdThreshold": 150,
+     "noiseFloor": 30,
+     "releaseMs": 60,
+     "sensitivity": 2
+    }
+   },
+   "hex": "08115a0c08c801109601181e203c2802"
+  },
+  {
+   "label": "set_touch_config per electrode",
+   "reqId": 19,
+   "body": {
+    "kind": "setTouchConfig",
+    "config": {
+     "enterThreshold": 128,
+     "holdThreshold": 89,
+     "noiseFloor": 32,
+     "releaseMs": 40,
+     "sensitivity": 2,
+     "electrodeSensitivityOffset": [
+      -1,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "electrodeGainPct": [
+      222,
+      100,
+      125,
+      100,
+      25,
+      400
+     ]
+    }
+   },
+   "hex": "08135a1d088001105918202028280232060101000000023a08de01647d64199003"
+  },
+  {
+   "label": "recalibrate_touch",
+   "reqId": 18,
+   "body": {
+    "kind": "recalibrateTouch"
+   },
+   "hex": "08126200"
+  }
+ ],
+ "info": [
+  {
+   "label": "full",
+   "hex": "08651210303132333435363738394142434445461a0853796e6f52696e67220272342a05302e322e3032110a0b4c534d3644535631364258107118013a0d0a05746f75636810671801200642310a091e3c78f001e003c0071204020408101a08fa01f403e807d00f2001280c3205000102030438014801500158e00360014a0f53796e6f52696e675fe68892e68c875090e4d0b287d3aeeefe01",
+   "expected": {
+    "serial": "0123456789ABCDEF",
+    "model": "SynoRing",
+    "hwRevision": "r4",
+    "fwVersion": "0.2.0",
+    "protoVersion": 101,
+    "name": "SynoRing_戒指",
+    "imu": {
+     "model": "LSM6DSV16BX",
+     "id": 113,
+     "present": true,
+     "electrodes": 0
+    },
+    "touch": {
+     "model": "touch",
+     "id": 103,
+     "present": true,
+     "electrodes": 6
+    },
+    "capabilities": {
+     "odrHz": [
+      30,
+      60,
+      120,
+      240,
+      480,
+      960
+     ],
+     "accelFsG": [
+      2,
+      4,
+      8,
+      16
+     ],
+     "gyroFsDps": [
+      250,
+      500,
+      1000,
+      2000
+     ],
+     "batchSize": [
+      1,
+      12
+     ],
+     "profiles": [
+      0,
+      1,
+      2,
+      3,
+      4
+     ],
+     "ota": true,
+     "power": {
+      "hardResetOnBattery": false,
+      "shipOnBattery": true
+     },
+     "orientation": true,
+     "orientationMaxHz": 480,
+     "qvar": true
+    },
+    "bootId": "fedcba9876543210",
+    "address": "AA:BB",
+    "protocol": "0.1.1"
+   }
+  },
+  {
+   "label": "protocol 0.1.0, no caps, no boot id",
+   "hex": "086412034f4c441a0853796e6f52696e67220272332a05302e312e30",
+   "expected": {
+    "serial": "OLD",
+    "model": "SynoRing",
+    "hwRevision": "r3",
+    "fwVersion": "0.1.0",
+    "protoVersion": 100,
+    "name": "",
+    "imu": {
+     "model": "",
+     "id": 0,
+     "present": false,
+     "electrodes": 0
+    },
+    "touch": {
+     "model": "",
+     "id": 0,
+     "present": false,
+     "electrodes": 0
+    },
+    "capabilities": {
+     "odrHz": [],
+     "accelFsG": [],
+     "gyroFsDps": [],
+     "batchSize": [
+      0,
+      0
+     ],
+     "profiles": [],
+     "ota": false,
+     "power": {
+      "hardResetOnBattery": false,
+      "shipOnBattery": false
+     },
+     "orientation": false,
+     "orientationMaxHz": 0,
+     "qvar": false
+    },
+    "bootId": null,
+    "address": "AA:BB",
+    "protocol": "0.1.0"
+   }
+  },
+  {
+   "label": "a later protocol, no orientation",
+   "hex": "08db4f12034e4557420c0a02f00120022808320200015001",
+   "expected": {
+    "serial": "NEW",
+    "model": "",
+    "hwRevision": "",
+    "fwVersion": "",
+    "protoVersion": 10203,
+    "name": "",
+    "imu": {
+     "model": "",
+     "id": 0,
+     "present": false,
+     "electrodes": 0
+    },
+    "touch": {
+     "model": "",
+     "id": 0,
+     "present": false,
+     "electrodes": 0
+    },
+    "capabilities": {
+     "odrHz": [
+      240
+     ],
+     "accelFsG": [],
+     "gyroFsDps": [],
+     "batchSize": [
+      2,
+      8
+     ],
+     "profiles": [
+      0,
+      1
+     ],
+     "ota": false,
+     "power": {
+      "hardResetOnBattery": false,
+      "shipOnBattery": false
+     },
+     "orientation": false,
+     "orientationMaxHz": 0,
+     "qvar": false
+    },
+    "bootId": "0000000000000001",
+    "address": "AA:BB",
+    "protocol": "1.2.3"
+   }
+  }
+ ],
+ "status": [
+  {
+   "label": "charging with supply monitor",
+   "hex": "084e10011a05302e322e3020c0c407300138f001400448d00f5002580160987570027a04080118018001019001039a010708860e10011801a2010c08b401108c01183220282803a801ef9baf05",
+   "expected": {
+    "battery": {
+     "percent": 78,
+     "charging": true,
+     "vinPresent": true,
+     "chargeDone": false
+    },
+    "streaming": true,
+    "imuConfig": {
+     "odrHz": 240,
+     "accelFsG": 4,
+     "gyroFsDps": 2000,
+     "batchSize": 2,
+     "orientation": false
+    },
+    "profile": 1,
+    "link": {
+     "connIntervalMs": 15.0,
+     "latency": 0,
+     "phy": 2
+    },
+    "power": {
+     "wakeReason": "TOUCH",
+     "lastOffReason": "STANDBY"
+    },
+    "drops": 3,
+    "touchConfig": {
+     "enterThreshold": 180,
+     "holdThreshold": 140,
+     "noiseFloor": 50,
+     "releaseMs": 40,
+     "sensitivity": 3,
+     "electrodeSensitivityOffset": [],
+     "electrodeGainPct": []
+    },
+    "bootId": "0000000000abcdef",
+    "diagnostics": {
+     "supply": {
+      "low": false,
+      "supplyMv": 1798,
+      "pmicUvlo": false,
+      "warningSources": 0
+     },
+     "power": null
+    },
+    "uptimeMs": 123456
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "per-electrode touch tuning, orientation on",
+   "hex": "083d202a38e003400448d00f500860c8df02681e7002a2011d088001105918202028280232060101000000023a08de01647d64199003b80101",
+   "expected": {
+    "battery": {
+     "percent": 61,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 480,
+     "accelFsG": 4,
+     "gyroFsDps": 2000,
+     "batchSize": 8,
+     "orientation": true
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 45.0,
+     "latency": 30,
+     "phy": 2
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": {
+     "enterThreshold": 128,
+     "holdThreshold": 89,
+     "noiseFloor": 32,
+     "releaseMs": 40,
+     "sensitivity": 2,
+     "electrodeSensitivityOffset": [
+      -1,
+      -1,
+      0,
+      0,
+      0,
+      1
+     ],
+     "electrodeGainPct": [
+      222,
+      100,
+      125,
+      100,
+      25,
+      400
+     ]
+    },
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": null
+    },
+    "uptimeMs": 42
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "no estimate, empty supply monitor",
+   "hex": "38e003401048fa01500c580260b0ea0170019a0100",
+   "expected": {
+    "battery": {
+     "percent": null,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 480,
+     "accelFsG": 16,
+     "gyroFsDps": 250,
+     "batchSize": 12,
+     "orientation": false
+    },
+    "profile": 2,
+    "link": {
+     "connIntervalMs": 30.0,
+     "latency": 0,
+     "phy": 1
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": null
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "low battery, shipped, long uptime",
+   "hex": "0801208080808080203878400248f4035001580460cc3a680270027a060803100118018801019a01081801200128013002",
+   "expected": {
+    "battery": {
+     "percent": 1,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": true
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 120,
+     "accelFsG": 2,
+     "gyroFsDps": 500,
+     "batchSize": 1,
+     "orientation": false
+    },
+    "profile": 4,
+    "link": {
+     "connIntervalMs": 7.5,
+     "latency": 2,
+     "phy": 2
+    },
+    "power": {
+     "wakeReason": "CHARGER",
+     "lastOffReason": "SHIP"
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": true,
+      "supplyMv": null,
+      "pmicUvlo": true,
+      "warningSources": 2
+     },
+     "power": null
+    },
+    "uptimeMs": 1099511627776
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "reset without an off record",
+   "hex": "08377a0408041002",
+   "expected": {
+    "battery": {
+     "percent": 55,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "RESET",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": null
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "empty",
+   "hex": "",
+   "expected": {
+    "battery": {
+     "percent": null,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": null
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": null,
+   "registers": null
+  },
+  {
+   "label": "power diagnostics, full registers",
+   "hex": "0828a80191a2c48891a2c48811b201650801100718c096b102220b101112131415161718191a28fd0b30093802408486880848015001580560a0206809722e080410011880808080082003280330013a1c0890e4d0b287d3aeeefe01100c18c0dadb24200328013002381f400278c49db102800102",
+   "expected": {
+    "battery": {
+     "percent": 40,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": "1111111111111111",
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": {
+      "schemaVersion": 1,
+      "sampleSeq": 7,
+      "tDevUs": 5000000,
+      "rawRegisters": [
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22,
+       23,
+       24,
+       25,
+       26
+      ],
+      "registerValidMask": 1533,
+      "ioError": -5,
+      "ioErrorCount": 2,
+      "flagsSinceBoot": 16909060,
+      "historyComplete": true,
+      "inputState": {
+       "code": 1,
+       "name": "POWER_INPUT_VALID"
+      },
+      "chargeState": {
+       "code": 5,
+       "name": "POWER_CHARGE_POSSIBLE_CHARGING"
+      },
+      "reasonMask": 4128,
+      "transitionSeq": 9,
+      "boot": {
+       "resetreasRaw": 4,
+       "resetreasValid": true,
+       "gpioLatchP0": 2147483648,
+       "gpioLatchP1": 3,
+       "gpioLatchValidMask": 3,
+       "captureStage": {
+        "code": 1,
+        "name": "BOOT_CAPTURE_EARLY_APPLICATION"
+       },
+       "previousCheckpoint": {
+        "bootId": "fedcba9876543210",
+        "checkpointSeq": 12,
+        "tDevUs": 77000000,
+        "kind": {
+         "code": 3,
+         "name": "POWER_CHECKPOINT_POWER_ACTION"
+        },
+        "powerAction": {
+         "code": 1,
+         "name": "DIAGNOSTIC_POWER_ACTION_STANDBY"
+        },
+        "actionOutcome": {
+         "code": 2,
+         "name": "POWER_ACTION_OUTCOME_COMPLETED"
+        },
+        "actionError": -16,
+        "source": {
+         "code": 2,
+         "name": "POWER_CHECKPOINT_SOURCE_NVS"
+        }
+       }
+      },
+      "tDevEndUs": 5000900,
+      "rawPresence": {
+       "code": 2,
+       "name": "POWER_RAW_FULL"
+      }
+     }
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": [],
+   "registers": [
+    16,
+    null,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    null,
+    26
+   ]
+  },
+  {
+   "label": "power diagnostics, omitted registers, unknown codes",
+   "hex": "b2010f080110015009580672023007800101",
+   "expected": {
+    "battery": {
+     "percent": null,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": {
+      "schemaVersion": 1,
+      "sampleSeq": 1,
+      "tDevUs": 0,
+      "rawRegisters": null,
+      "registerValidMask": 0,
+      "ioError": 0,
+      "ioErrorCount": 0,
+      "flagsSinceBoot": 0,
+      "historyComplete": false,
+      "inputState": {
+       "code": 9,
+       "name": null
+      },
+      "chargeState": {
+       "code": 6,
+       "name": "POWER_CHARGE_FAULT_UNRESOLVED"
+      },
+      "reasonMask": 0,
+      "transitionSeq": 0,
+      "boot": {
+       "resetreasRaw": 0,
+       "resetreasValid": false,
+       "gpioLatchP0": 0,
+       "gpioLatchP1": 0,
+       "gpioLatchValidMask": 0,
+       "captureStage": {
+        "code": 7,
+        "name": null
+       },
+       "previousCheckpoint": null
+      },
+      "tDevEndUs": 0,
+      "rawPresence": {
+       "code": 1,
+       "name": "POWER_RAW_OMITTED"
+      }
+     }
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": [],
+   "registers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "label": "power diagnostics, malformed",
+   "hex": "b20109080222020102800101",
+   "expected": {
+    "battery": {
+     "percent": null,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": {
+      "schemaVersion": 2,
+      "sampleSeq": 0,
+      "tDevUs": 0,
+      "rawRegisters": [
+       1,
+       2
+      ],
+      "registerValidMask": 0,
+      "ioError": 0,
+      "ioErrorCount": 0,
+      "flagsSinceBoot": 0,
+      "historyComplete": false,
+      "inputState": {
+       "code": 0,
+       "name": "POWER_INPUT_UNKNOWN"
+      },
+      "chargeState": {
+       "code": 0,
+       "name": "POWER_CHARGE_UNKNOWN"
+      },
+      "reasonMask": 0,
+      "transitionSeq": 0,
+      "boot": null,
+      "tDevEndUs": 0,
+      "rawPresence": {
+       "code": 1,
+       "name": "POWER_RAW_OMITTED"
+      }
+     }
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": [
+    "unsupported_schema_version",
+    "omitted_raw_nonempty"
+   ],
+   "registers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "label": "power diagnostics, full but empty",
+   "hex": "b20108080128ff0f800102",
+   "expected": {
+    "battery": {
+     "percent": null,
+     "charging": false,
+     "vinPresent": false,
+     "chargeDone": false
+    },
+    "streaming": false,
+    "imuConfig": {
+     "odrHz": 0,
+     "accelFsG": 0,
+     "gyroFsDps": 0,
+     "batchSize": 0,
+     "orientation": false
+    },
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 0.0,
+     "latency": 0,
+     "phy": 0
+    },
+    "power": {
+     "wakeReason": "POWER_ON",
+     "lastOffReason": null
+    },
+    "drops": 0,
+    "touchConfig": null,
+    "bootId": null,
+    "diagnostics": {
+     "supply": {
+      "low": null,
+      "supplyMv": null,
+      "pmicUvlo": null,
+      "warningSources": 0
+     },
+     "power": {
+      "schemaVersion": 1,
+      "sampleSeq": 0,
+      "tDevUs": 0,
+      "rawRegisters": [],
+      "registerValidMask": 2047,
+      "ioError": 0,
+      "ioErrorCount": 0,
+      "flagsSinceBoot": 0,
+      "historyComplete": false,
+      "inputState": {
+       "code": 0,
+       "name": "POWER_INPUT_UNKNOWN"
+      },
+      "chargeState": {
+       "code": 0,
+       "name": "POWER_CHARGE_UNKNOWN"
+      },
+      "reasonMask": 0,
+      "transitionSeq": 0,
+      "boot": null,
+      "tDevEndUs": 0,
+      "rawPresence": {
+       "code": 2,
+       "name": "POWER_RAW_FULL"
+      }
+     }
+    },
+    "uptimeMs": 0
+   },
+   "contractErrors": [
+    "full_raw_length"
+   ],
+   "registers": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ ],
+ "imu": [
+  {
+   "label": "nominal spacing",
+   "hex": "10f0011807221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c28c0843d4088ef99abc5e88c9111",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 1000000,
+    "seq": 7,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": "1122334455667788",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 1000000,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 1004167,
+      "accelG": [
+       -3.997696,
+       3.9975739999999997,
+       0.0
+      ],
+      "gyroDps": [
+       10.010000000000002,
+       -10.010000000000002,
+       0.49000000000000005
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 1008333,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.491667,
+    12.495834,
+    12.5
+   ],
+   "batchHostS": 12.491667
+  },
+  {
+   "label": "calibrated spacing, boundary",
+   "hex": "10e0031880d0acf30e221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c2880e3d2ffffffff0f300139666666666647a0404001",
+   "config": {
+    "odrHz": 480,
+    "accelFsG": 16,
+    "gyroFsDps": 250,
+    "batchSize": 12,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 9007199254000000,
+    "seq": 4000000000,
+    "odrHz": 480,
+    "streamBoundary": true,
+    "bootId": "0000000000000001",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 9007199254000000,
+      "accelG": [
+       0.048799999999999996,
+       -0.09759999999999999,
+       3.997696
+      ],
+      "gyroDps": [
+       -0.00875,
+       286.71125,
+       -286.72
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 9007199254002084,
+      "accelG": [
+       -15.990784,
+       15.990295999999999,
+       0.0
+      ],
+      "gyroDps": [
+       1.2512500000000002,
+       -1.2512500000000002,
+       0.061250000000000006
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 9007199254004167,
+      "accelG": [
+       0.000488,
+       0.000976,
+       0.001464
+      ],
+      "gyroDps": [
+       0.035,
+       0.043750000000000004,
+       0.052500000000000005
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.495832443237305,
+    12.497917175292969,
+    12.5
+   ],
+   "batchHostS": 12.495832443237305
+  },
+  {
+   "label": "forced boundary after reconnect",
+   "hex": "10781801221408c801108f0318808001200128feff0330ffff03282a4002",
+   "config": {
+    "odrHz": 120,
+    "accelFsG": 2,
+    "gyroFsDps": 500,
+    "batchSize": 1,
+    "orientation": false
+   },
+   "forceBoundary": true,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 42,
+    "seq": 1,
+    "odrHz": 120,
+    "streamBoundary": true,
+    "bootId": "0000000000000002",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 42,
+      "accelG": [
+       0.0060999999999999995,
+       -0.012199999999999999,
+       0.499712
+      ],
+      "gyroDps": [
+       -0.0175,
+       573.4225,
+       -573.44
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.5
+   ],
+   "batchHostS": 12.5
+  },
+  {
+   "label": "half-way spacing",
+   "hex": "10f0011803221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c221408c801108f0318808001200128feff0330ffff03280a39000000000089a3404004",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 10,
+    "seq": 3,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": "0000000000000004",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 10,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 2510,
+      "accelG": [
+       -3.997696,
+       3.9975739999999997,
+       0.0
+      ],
+      "gyroDps": [
+       10.010000000000002,
+       -10.010000000000002,
+       0.49000000000000005
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 5011,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 7512,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.492498,
+    12.494997999999999,
+    12.497499,
+    12.5
+   ],
+   "batchHostS": 12.492498
+  },
+  {
+   "label": "8 g / 1000 dps",
+   "hex": "10f0011802221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c28054003",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 8,
+    "gyroFsDps": 1000,
+    "batchSize": 3,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 5,
+    "seq": 2,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": "0000000000000003",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 5,
+      "accelG": [
+       0.024399999999999998,
+       -0.048799999999999996,
+       1.998848
+      ],
+      "gyroDps": [
+       -0.035,
+       1146.845,
+       -1146.88
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 4172,
+      "accelG": [
+       -7.995392,
+       7.9951479999999995,
+       0.0
+      ],
+      "gyroDps": [
+       5.005000000000001,
+       -5.005000000000001,
+       0.24500000000000002
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 8338,
+      "accelG": [
+       0.000244,
+       0.000488,
+       0.000732
+      ],
+      "gyroDps": [
+       0.14,
+       0.17500000000000002,
+       0.21000000000000002
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.491667,
+    12.495834,
+    12.5
+   ],
+   "batchHostS": 12.491667
+  },
+  {
+   "label": "the period wins over the rate",
+   "hex": "1802221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c280539cdcccccccc469040",
+   "config": {
+    "odrHz": 960,
+    "accelFsG": 2,
+    "gyroFsDps": 250,
+    "batchSize": 12,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 5,
+    "seq": 2,
+    "odrHz": 0,
+    "streamBoundary": false,
+    "bootId": null,
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 5,
+      "accelG": [
+       0.0060999999999999995,
+       -0.012199999999999999,
+       0.499712
+      ],
+      "gyroDps": [
+       -0.00875,
+       286.71125,
+       -286.72
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 1047,
+      "accelG": [
+       -1.998848,
+       1.9987869999999999,
+       0.0
+      ],
+      "gyroDps": [
+       1.2512500000000002,
+       -1.2512500000000002,
+       0.061250000000000006
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 2088,
+      "accelG": [
+       6.1e-05,
+       0.000122,
+       0.000183
+      ],
+      "gyroDps": [
+       0.035,
+       0.043750000000000004,
+       0.052500000000000005
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.497917,
+    12.498959,
+    12.5
+   ],
+   "batchHostS": 12.497917
+  },
+  {
+   "label": "Qvar electrode",
+   "hex": "10f0011809220f0802100418062008280a300c38a72e22100802100418062008280a300c38feff03220c0802100418062008280a300c284d4005",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": true,
+   "expected": {
+    "tDevUs": 77,
+    "seq": 9,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": "0000000000000005",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 77,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": -38.0
+     },
+     {
+      "tDevUs": 4244,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": 420.0897435897436
+     },
+     {
+      "tDevUs": 8410,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": 0.0
+     }
+    ]
+   },
+   "hostS": [
+    12.491667,
+    12.495834,
+    12.5
+   ],
+   "batchHostS": 12.491667
+  },
+  {
+   "label": "Qvar counts from a ring without the electrode",
+   "hex": "10f001180a220338b802284e",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 78,
+    "seq": 10,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": null,
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 78,
+      "accelG": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "gyroDps": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.5
+   ],
+   "batchHostS": 12.5
+  },
+  {
+   "label": "orientation",
+   "hex": "10e003180b221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c221408c801108f0318808001200128feff0330ffff0328c08db70140064a1800000000000000000000825a004000c00020ff7fff7f0000",
+   "config": {
+    "odrHz": 480,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 4,
+    "orientation": true
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 3000000,
+    "seq": 11,
+    "odrHz": 480,
+    "streamBoundary": false,
+    "bootId": "0000000000000006",
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 3000000,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 3002083,
+      "accelG": [
+       -3.997696,
+       3.9975739999999997,
+       0.0
+      ],
+      "gyroDps": [
+       10.010000000000002,
+       -10.010000000000002,
+       0.49000000000000005
+      ],
+      "orientation": [
+       0.7070996977432824,
+       0.0,
+       0.0,
+       0.7071138645588549
+      ],
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 3004167,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": [
+       0.6614118733081064,
+       0.500015259254738,
+       -0.500015259254738,
+       0.250007629627369
+      ],
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 3006250,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": [
+       0.0,
+       1.0,
+       1.0,
+       0.0
+      ],
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.49375,
+    12.495833000000001,
+    12.497917000000001,
+    12.5
+   ],
+   "batchHostS": 12.49375
+  },
+  {
+   "label": "orientation with the extreme components",
+   "hex": "10c007180c221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e288092f4014a0c0080000000000100ffffff7f",
+   "config": {
+    "odrHz": 960,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": true
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 4000000,
+    "seq": 12,
+    "odrHz": 960,
+    "streamBoundary": false,
+    "bootId": null,
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 4000000,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": [
+       0.0,
+       -1.000030518509476,
+       0.0,
+       0.0
+      ],
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 4001042,
+      "accelG": [
+       -3.997696,
+       3.9975739999999997,
+       0.0
+      ],
+      "gyroDps": [
+       10.010000000000002,
+       -10.010000000000002,
+       0.49000000000000005
+      ],
+      "orientation": [
+       0.0,
+       3.051850947599719e-05,
+       -3.051850947599719e-05,
+       1.0
+      ],
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.498958,
+    12.5
+   ],
+   "batchHostS": 12.498958
+  },
+  {
+   "label": "orientation of the wrong length",
+   "hex": "10f001180d221408c801108f0318808001200128feff0330ffff03221008ffff0310feff03209e02289d02300e220c0802100418062008280a300c28c096b1024a0c000000000000000000000000",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": true
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 5000000,
+    "seq": 13,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": null,
+    "calibrationId": 0,
+    "samples": [
+     {
+      "tDevUs": 5000000,
+      "accelG": [
+       0.012199999999999999,
+       -0.024399999999999998,
+       0.999424
+      ],
+      "gyroDps": [
+       -0.07,
+       2293.69,
+       -2293.76
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 5004167,
+      "accelG": [
+       -3.997696,
+       3.9975739999999997,
+       0.0
+      ],
+      "gyroDps": [
+       10.010000000000002,
+       -10.010000000000002,
+       0.49000000000000005
+      ],
+      "orientation": null,
+      "qvarMv": null
+     },
+     {
+      "tDevUs": 5008333,
+      "accelG": [
+       0.000122,
+       0.000244,
+       0.000366
+      ],
+      "gyroDps": [
+       0.28,
+       0.35000000000000003,
+       0.42000000000000004
+      ],
+      "orientation": null,
+      "qvarMv": null
+     }
+    ]
+   },
+   "hostS": [
+    12.491667,
+    12.495833999999999,
+    12.5
+   ],
+   "batchHostS": 12.491667
+  },
+  {
+   "label": "no samples",
+   "hex": "10f001180e28809bee024007",
+   "config": {
+    "odrHz": 240,
+    "accelFsG": 4,
+    "gyroFsDps": 2000,
+    "batchSize": 2,
+    "orientation": false
+   },
+   "forceBoundary": false,
+   "qvar": false,
+   "expected": {
+    "tDevUs": 6000000,
+    "seq": 14,
+    "odrHz": 240,
+    "streamBoundary": false,
+    "bootId": "0000000000000007",
+    "calibrationId": 0,
+    "samples": []
+   },
+   "hostS": [],
+   "batchHostS": 12.504166999999999
+  }
+ ],
+ "touch": [
+  {
+   "label": "touching",
+   "hex": "100118ea0622080650e802be01070028890630ab01",
+   "expected": {
+    "tDevUs": 777,
+    "active": true,
+    "position": 0.437,
+    "sensors": [
+     3,
+     40,
+     180,
+     95,
+     -4,
+     0
+    ],
+    "bootId": "00000000000000ab",
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  },
+  {
+   "label": "released",
+   "hex": "18012206000000000000288a06",
+   "expected": {
+    "tDevUs": 778,
+    "active": false,
+    "position": null,
+    "sensors": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "bootId": null,
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  },
+  {
+   "label": "active without position",
+   "hex": "10011801220112288b06",
+   "expected": {
+    "tDevUs": 779,
+    "active": true,
+    "position": null,
+    "sensors": [
+     9
+    ],
+    "bootId": null,
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  },
+  {
+   "label": "position without contact",
+   "hex": "18d8042202090a288c06",
+   "expected": {
+    "tDevUs": 780,
+    "active": false,
+    "position": null,
+    "sensors": [
+     -5,
+     5
+    ],
+    "bootId": null,
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  },
+  {
+   "label": "left edge",
+   "hex": "1001220790030200000000288d06",
+   "expected": {
+    "tDevUs": 781,
+    "active": true,
+    "position": 0.0,
+    "sensors": [
+     200,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "bootId": null,
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  },
+  {
+   "label": "right edge",
+   "hex": "100118d00f22070000000002fe03288e06",
+   "expected": {
+    "tDevUs": 782,
+    "active": true,
+    "position": 1.0,
+    "sensors": [
+     0,
+     0,
+     0,
+     0,
+     1,
+     255
+    ],
+    "bootId": null,
+    "calibrationId": 0
+   },
+   "hostS": 12.5
+  }
+ ],
+ "events": [
+  {
+   "label": "ack ok",
+   "hex": "0a020805",
+   "expected": {
+    "kind": "ack",
+    "reqId": 5,
+    "status": 0,
+    "detail": ""
+   }
+  },
+  {
+   "label": "ack range error",
+   "hex": "0a0d08ffffffff0f10041a036f6472",
+   "expected": {
+    "kind": "ack",
+    "reqId": 4294967295,
+    "status": 4,
+    "detail": "odr"
+   }
+  },
+  {
+   "label": "log",
+   "hex": "120f080210631a097664642064726f6f70",
+   "expected": {
+    "kind": "log",
+    "log": {
+     "level": 2,
+     "tMs": 99,
+     "text": "vdd droop"
+    }
+   }
+  },
+  {
+   "label": "profile applied",
+   "hex": "1a080801100c20022809",
+   "expected": {
+    "kind": "profileApplied",
+    "reqId": 9,
+    "profile": 1,
+    "link": {
+     "connIntervalMs": 15.0,
+     "latency": 0,
+     "phy": 2
+    }
+   }
+  },
+  {
+   "label": "profile applied, idle, by the ring itself",
+   "hex": "1a061024181e2001",
+   "expected": {
+    "kind": "profileApplied",
+    "reqId": 0,
+    "profile": 0,
+    "link": {
+     "connIntervalMs": 45.0,
+     "latency": 30,
+     "phy": 1
+    }
+   }
+  },
+  {
+   "label": "time reply",
+   "hex": "220e080310e807189c0920effdb6f50d",
+   "expected": {
+    "kind": "timeReply",
+    "reqId": 3,
+    "tDevUs": 1000,
+    "tDevTxUs": 1180,
+    "bootId": "00000000deadbeef"
+   }
+  }
+ ],
+ "clock": {
+  "passive": [
+   {
+    "label": "steady stream with jitter and drift",
+    "bootId": "000000000000b007",
+    "observations": [
+     {
+      "tDevUs": 3000000,
+      "arrivalMs": 103306.63092732338
+     },
+     {
+      "tDevUs": 3050000,
+      "arrivalMs": 103078.03301210812
+     },
+     {
+      "tDevUs": 3100000,
+      "arrivalMs": 103125.5332385693
+     },
+     {
+      "tDevUs": 3150000,
+      "arrivalMs": 103160.28207077218
+     },
+     {
+      "tDevUs": 3200000,
+      "arrivalMs": 103217.50305261275
+     },
+     {
+      "tDevUs": 3250000,
+      "arrivalMs": 103266.13473194365
+     },
+     {
+      "tDevUs": 3300000,
+      "arrivalMs": 103322.20778918167
+     },
+     {
+      "tDevUs": 3350000,
+      "arrivalMs": 103376.33170053405
+     },
+     {
+      "tDevUs": 3400000,
+      "arrivalMs": 103405.49578760321
+     },
+     {
+      "tDevUs": 3450000,
+      "arrivalMs": 103453.54042429566
+     },
+     {
+      "tDevUs": 3500000,
+      "arrivalMs": 103527.77295311759
+     },
+     {
+      "tDevUs": 3550000,
+      "arrivalMs": 103565.69301203714
+     },
+     {
+      "tDevUs": 3600000,
+      "arrivalMs": 103625.58840247373
+     },
+     {
+      "tDevUs": 3650000,
+      "arrivalMs": 103652.79318160053
+     },
+     {
+      "tDevUs": 3700000,
+      "arrivalMs": 103716.10161582164
+     },
+     {
+      "tDevUs": 3750000,
+      "arrivalMs": 103774.39620097022
+     },
+     {
+      "tDevUs": 3800000,
+      "arrivalMs": 103809.6228666381
+     },
+     {
+      "tDevUs": 3850000,
+      "arrivalMs": 103881.12812086662
+     },
+     {
+      "tDevUs": 3900000,
+      "arrivalMs": 103929.82282372835
+     },
+     {
+      "tDevUs": 3950000,
+      "arrivalMs": 103953.707699491
+     },
+     {
+      "tDevUs": 4000000,
+      "arrivalMs": 104003.5633758298
+     },
+     {
+      "tDevUs": 4050000,
+      "arrivalMs": 104069.0523741838
+     },
+     {
+      "tDevUs": 4100000,
+      "arrivalMs": 104130.99447488335
+     },
+     {
+      "tDevUs": 4150000,
+      "arrivalMs": 104164.26612713064
+     },
+     {
+      "tDevUs": 4200000,
+      "arrivalMs": 104209.33798191392
+     },
+     {
+      "tDevUs": 4250000,
+      "arrivalMs": 104265.51349726747
+     },
+     {
+      "tDevUs": 4300000,
+      "arrivalMs": 104303.73122362726
+     },
+     {
+      "tDevUs": 4350000,
+      "arrivalMs": 104359.5207499882
+     },
+     {
+      "tDevUs": 4400000,
+      "arrivalMs": 104416.01662780951
+     },
+     {
+      "tDevUs": 4450000,
+      "arrivalMs": 104467.76436724146
+     },
+     {
+      "tDevUs": 4500000,
+      "arrivalMs": 104509.89253350772
+     },
+     {
+      "tDevUs": 4550000,
+      "arrivalMs": 104559.83599624624
+     },
+     {
+      "tDevUs": 4600000,
+      "arrivalMs": 104609.48343112014
+     },
+     {
+      "tDevUs": 4650000,
+      "arrivalMs": 104666.71810397213
+     },
+     {
+      "tDevUs": 4700000,
+      "arrivalMs": 104711.63344843773
+     },
+     {
+      "tDevUs": 4750000,
+      "arrivalMs": 104753.59469115798
+     },
+     {
+      "tDevUs": 4800000,
+      "arrivalMs": 104828.08733926988
+     },
+     {
+      "tDevUs": 4850000,
+      "arrivalMs": 104869.66362967958
+     },
+     {
+      "tDevUs": 4900000,
+      "arrivalMs": 104922.24883088798
+     },
+     {
+      "tDevUs": 4950000,
+      "arrivalMs": 104958.56718797683
+     },
+     {
+      "tDevUs": 5000000,
+      "arrivalMs": 105032.7763023653
+     },
+     {
+      "tDevUs": 5050000,
+      "arrivalMs": 105078.80839586386
+     },
+     {
+      "tDevUs": 5100000,
+      "arrivalMs": 105106.64669879418
+     },
+     {
+      "tDevUs": 5150000,
+      "arrivalMs": 105163.01085556082
+     },
+     {
+      "tDevUs": 5200000,
+      "arrivalMs": 105224.6845322275
+     },
+     {
+      "tDevUs": 5250000,
+      "arrivalMs": 105274.38575309087
+     },
+     {
+      "tDevUs": 5300000,
+      "arrivalMs": 105331.15321760399
+     },
+     {
+      "tDevUs": 5350000,
+      "arrivalMs": 105365.73320999884
+     },
+     {
+      "tDevUs": 5400000,
+      "arrivalMs": 105427.98107079824
+     },
+     {
+      "tDevUs": 5450000,
+      "arrivalMs": 105473.19916699242
+     },
+     {
+      "tDevUs": 5500000,
+      "arrivalMs": 105512.20105532798
+     },
+     {
+      "tDevUs": 5550000,
+      "arrivalMs": 105570.7374181843
+     },
+     {
+      "tDevUs": 5600000,
+      "arrivalMs": 105629.59437002495
+     },
+     {
+      "tDevUs": 5650000,
+      "arrivalMs": 105678.51592255285
+     },
+     {
+      "tDevUs": 5700000,
+      "arrivalMs": 105718.29851461739
+     },
+     {
+      "tDevUs": 5750000,
+      "arrivalMs": 105770.82006773948
+     },
+     {
+      "tDevUs": 5800000,
+      "arrivalMs": 105804.19577490454
+     },
+     {
+      "tDevUs": 5850000,
+      "arrivalMs": 105860.4521992063
+     },
+     {
+      "tDevUs": 5900000,
+      "arrivalMs": 105927.10212742662
+     },
+     {
+      "tDevUs": 5950000,
+      "arrivalMs": 105965.61941997902
+     },
+     {
+      "tDevUs": 6000000,
+      "arrivalMs": 106008.39022204737
+     },
+     {
+      "tDevUs": 6050000,
+      "arrivalMs": 106069.67396284165
+     },
+     {
+      "tDevUs": 6100000,
+      "arrivalMs": 106124.31122286196
+     },
+     {
+      "tDevUs": 6150000,
+      "arrivalMs": 106173.46457491507
+     },
+     {
+      "tDevUs": 6200000,
+      "arrivalMs": 106214.48109061505
+     },
+     {
+      "tDevUs": 6250000,
+      "arrivalMs": 106266.41884890133
+     },
+     {
+      "tDevUs": 6300000,
+      "arrivalMs": 106318.5127946475
+     },
+     {
+      "tDevUs": 6350000,
+      "arrivalMs": 106376.62327845
+     },
+     {
+      "tDevUs": 6400000,
+      "arrivalMs": 106418.90815252838
+     },
+     {
+      "tDevUs": 6450000,
+      "arrivalMs": 106465.08765284892
+     },
+     {
+      "tDevUs": 6500000,
+      "arrivalMs": 106517.99080561387
+     },
+     {
+      "tDevUs": 6550000,
+      "arrivalMs": 106554.19724891901
+     },
+     {
+      "tDevUs": 6600000,
+      "arrivalMs": 106604.6246187107
+     },
+     {
+      "tDevUs": 6650000,
+      "arrivalMs": 106674.43146265812
+     },
+     {
+      "tDevUs": 6700000,
+      "arrivalMs": 106732.8356315193
+     },
+     {
+      "tDevUs": 6750000,
+      "arrivalMs": 106771.1455119114
+     },
+     {
+      "tDevUs": 6800000,
+      "arrivalMs": 106815.16799059133
+     },
+     {
+      "tDevUs": 6850000,
+      "arrivalMs": 106858.48047590569
+     },
+     {
+      "tDevUs": 6900000,
+      "arrivalMs": 106918.447156753
+     },
+     {
+      "tDevUs": 6950000,
+      "arrivalMs": 106982.85229912617
+     },
+     {
+      "tDevUs": 7000000,
+      "arrivalMs": 107026.51569419492
+     },
+     {
+      "tDevUs": 7050000,
+      "arrivalMs": 107069.59852345349
+     },
+     {
+      "tDevUs": 7100000,
+      "arrivalMs": 107129.22869336762
+     },
+     {
+      "tDevUs": 7150000,
+      "arrivalMs": 107160.39528384189
+     },
+     {
+      "tDevUs": 7200000,
+      "arrivalMs": 107218.85314989564
+     },
+     {
+      "tDevUs": 7250000,
+      "arrivalMs": 107282.02402164806
+     },
+     {
+      "tDevUs": 7300000,
+      "arrivalMs": 107320.79384423405
+     },
+     {
+      "tDevUs": 7350000,
+      "arrivalMs": 107367.24395195732
+     },
+     {
+      "tDevUs": 7400000,
+      "arrivalMs": 107411.55838432325
+     },
+     {
+      "tDevUs": 7450000,
+      "arrivalMs": 107469.92988928399
+     },
+     {
+      "tDevUs": 7500000,
+      "arrivalMs": 107532.2134884438
+     },
+     {
+      "tDevUs": 7550000,
+      "arrivalMs": 107553.6812738835
+     },
+     {
+      "tDevUs": 7600000,
+      "arrivalMs": 107627.02965697846
+     },
+     {
+      "tDevUs": 7650000,
+      "arrivalMs": 107678.14457735776
+     },
+     {
+      "tDevUs": 7700000,
+      "arrivalMs": 107730.12538742478
+     },
+     {
+      "tDevUs": 7750000,
+      "arrivalMs": 107775.765102355
+     },
+     {
+      "tDevUs": 7800000,
+      "arrivalMs": 107827.83419702617
+     },
+     {
+      "tDevUs": 7850000,
+      "arrivalMs": 107869.13034850569
+     },
+     {
+      "tDevUs": 7900000,
+      "arrivalMs": 107920.42073594335
+     },
+     {
+      "tDevUs": 7950000,
+      "arrivalMs": 107966.37272039063
+     },
+     {
+      "tDevUs": 8000000,
+      "arrivalMs": 108005.28369892562
+     },
+     {
+      "tDevUs": 8050000,
+      "arrivalMs": 108079.7103046553
+     },
+     {
+      "tDevUs": 8100000,
+      "arrivalMs": 108120.71998001629
+     },
+     {
+      "tDevUs": 8150000,
+      "arrivalMs": 108159.6251826053
+     },
+     {
+      "tDevUs": 8200000,
+      "arrivalMs": 108218.78161402285
+     },
+     {
+      "tDevUs": 8250000,
+      "arrivalMs": 108268.19775336684
+     },
+     {
+      "tDevUs": 8300000,
+      "arrivalMs": 108314.36369893634
+     },
+     {
+      "tDevUs": 8350000,
+      "arrivalMs": 108364.05233757054
+     },
+     {
+      "tDevUs": 8400000,
+      "arrivalMs": 108419.83436387214
+     },
+     {
+      "tDevUs": 8450000,
+      "arrivalMs": 108472.39468358393
+     },
+     {
+      "tDevUs": 8500000,
+      "arrivalMs": 108522.07357394349
+     },
+     {
+      "tDevUs": 8550000,
+      "arrivalMs": 108567.45440400299
+     },
+     {
+      "tDevUs": 8600000,
+      "arrivalMs": 108604.55924952251
+     },
+     {
+      "tDevUs": 8650000,
+      "arrivalMs": 108660.6181509383
+     },
+     {
+      "tDevUs": 8700000,
+      "arrivalMs": 108709.05633776815
+     },
+     {
+      "tDevUs": 8750000,
+      "arrivalMs": 108771.28382612336
+     },
+     {
+      "tDevUs": 8800000,
+      "arrivalMs": 108829.5902658256
+     },
+     {
+      "tDevUs": 8850000,
+      "arrivalMs": 108877.72316821733
+     },
+     {
+      "tDevUs": 8900000,
+      "arrivalMs": 108927.69292687906
+     },
+     {
+      "tDevUs": 8950000,
+      "arrivalMs": 108978.28312111682
+     },
+     {
+      "tDevUs": 9000000,
+      "arrivalMs": 109011.45882120263
+     },
+     {
+      "tDevUs": 9050000,
+      "arrivalMs": 109079.06234496822
+     },
+     {
+      "tDevUs": 9100000,
+      "arrivalMs": 109124.01340576317
+     },
+     {
+      "tDevUs": 9150000,
+      "arrivalMs": 109156.32702413411
+     },
+     {
+      "tDevUs": 9200000,
+      "arrivalMs": 109204.34071890346
+     },
+     {
+      "tDevUs": 9250000,
+      "arrivalMs": 109254.28679924775
+     },
+     {
+      "tDevUs": 9300000,
+      "arrivalMs": 109326.52760325758
+     },
+     {
+      "tDevUs": 9350000,
+      "arrivalMs": 109361.35677676961
+     },
+     {
+      "tDevUs": 9400000,
+      "arrivalMs": 109407.16465881885
+     },
+     {
+      "tDevUs": 9450000,
+      "arrivalMs": 109472.63406252456
+     },
+     {
+      "tDevUs": 9500000,
+      "arrivalMs": 109514.2326859229
+     },
+     {
+      "tDevUs": 9550000,
+      "arrivalMs": 109555.99546135594
+     },
+     {
+      "tDevUs": 9600000,
+      "arrivalMs": 109608.70876574083
+     },
+     {
+      "tDevUs": 9650000,
+      "arrivalMs": 109669.75141197143
+     },
+     {
+      "tDevUs": 9700000,
+      "arrivalMs": 109708.98434838667
+     },
+     {
+      "tDevUs": 9750000,
+      "arrivalMs": 109762.13743310455
+     },
+     {
+      "tDevUs": 9800000,
+      "arrivalMs": 109825.30769781556
+     },
+     {
+      "tDevUs": 9850000,
+      "arrivalMs": 109867.61104890137
+     },
+     {
+      "tDevUs": 9900000,
+      "arrivalMs": 109913.64005299161
+     },
+     {
+      "tDevUs": 9950000,
+      "arrivalMs": 109968.20313042511
+     },
+     {
+      "tDevUs": 10000000,
+      "arrivalMs": 110004.70903732895
+     },
+     {
+      "tDevUs": 10050000,
+      "arrivalMs": 110065.60671314284
+     },
+     {
+      "tDevUs": 10100000,
+      "arrivalMs": 110116.64756037627
+     },
+     {
+      "tDevUs": 10150000,
+      "arrivalMs": 110159.67117914253
+     },
+     {
+      "tDevUs": 10200000,
+      "arrivalMs": 110207.30285077335
+     },
+     {
+      "tDevUs": 10250000,
+      "arrivalMs": 110281.04455501068
+     },
+     {
+      "tDevUs": 10300000,
+      "arrivalMs": 110319.36347942786
+     },
+     {
+      "tDevUs": 10350000,
+      "arrivalMs": 110360.34272977654
+     },
+     {
+      "tDevUs": 10400000,
+      "arrivalMs": 110422.24945920102
+     },
+     {
+      "tDevUs": 10450000,
+      "arrivalMs": 110478.60119005134
+     },
+     {
+      "tDevUs": 10500000,
+      "arrivalMs": 110504.72454325527
+     },
+     {
+      "tDevUs": 10550000,
+      "arrivalMs": 110554.64593562484
+     },
+     {
+      "tDevUs": 10600000,
+      "arrivalMs": 110608.51385221198
+     },
+     {
+      "tDevUs": 10650000,
+      "arrivalMs": 110675.69506418284
+     },
+     {
+      "tDevUs": 10700000,
+      "arrivalMs": 110708.94682777888
+     },
+     {
+      "tDevUs": 10750000,
+      "arrivalMs": 110775.28816883556
+     },
+     {
+      "tDevUs": 10800000,
+      "arrivalMs": 110824.5052738583
+     },
+     {
+      "tDevUs": 10850000,
+      "arrivalMs": 110870.51106490736
+     },
+     {
+      "tDevUs": 10900000,
+      "arrivalMs": 110910.79799244068
+     },
+     {
+      "tDevUs": 10950000,
+      "arrivalMs": 110983.45783553454
+     },
+     {
+      "tDevUs": 11000000,
+      "arrivalMs": 111028.13432573118
+     },
+     {
+      "tDevUs": 11050000,
+      "arrivalMs": 111069.70798550849
+     },
+     {
+      "tDevUs": 11100000,
+      "arrivalMs": 111110.9158734074
+     },
+     {
+      "tDevUs": 11150000,
+      "arrivalMs": 111173.68519254298
+     },
+     {
+      "tDevUs": 11200000,
+      "arrivalMs": 111216.08694029575
+     },
+     {
+      "tDevUs": 11250000,
+      "arrivalMs": 111271.52537888366
+     },
+     {
+      "tDevUs": 11300000,
+      "arrivalMs": 111313.89737428036
+     },
+     {
+      "tDevUs": 11350000,
+      "arrivalMs": 111373.19843583815
+     },
+     {
+      "tDevUs": 11400000,
+      "arrivalMs": 111406.0435534862
+     },
+     {
+      "tDevUs": 11450000,
+      "arrivalMs": 111463.24817848869
+     },
+     {
+      "tDevUs": 11500000,
+      "arrivalMs": 111533.33709930454
+     },
+     {
+      "tDevUs": 11550000,
+      "arrivalMs": 111580.57602732706
+     },
+     {
+      "tDevUs": 11600000,
+      "arrivalMs": 111613.51159860998
+     },
+     {
+      "tDevUs": 11650000,
+      "arrivalMs": 111680.08543219071
+     },
+     {
+      "tDevUs": 11700000,
+      "arrivalMs": 111713.6509088206
+     },
+     {
+      "tDevUs": 11750000,
+      "arrivalMs": 111782.52865296406
+     },
+     {
+      "tDevUs": 11800000,
+      "arrivalMs": 111826.67526356
+     },
+     {
+      "tDevUs": 11850000,
+      "arrivalMs": 111866.85516788294
+     },
+     {
+      "tDevUs": 11900000,
+      "arrivalMs": 111911.95074306839
+     },
+     {
+      "tDevUs": 11950000,
+      "arrivalMs": 111954.64440787392
+     },
+     {
+      "tDevUs": 12000000,
+      "arrivalMs": 112030.76153694626
+     },
+     {
+      "tDevUs": 12050000,
+      "arrivalMs": 112055.54749591796
+     },
+     {
+      "tDevUs": 12100000,
+      "arrivalMs": 112129.00242331838
+     },
+     {
+      "tDevUs": 12150000,
+      "arrivalMs": 112183.29603375543
+     },
+     {
+      "tDevUs": 12200000,
+      "arrivalMs": 112221.54841710736
+     },
+     {
+      "tDevUs": 12250000,
+      "arrivalMs": 112259.59551285533
+     },
+     {
+      "tDevUs": 12300000,
+      "arrivalMs": 112330.49343193305
+     },
+     {
+      "tDevUs": 12350000,
+      "arrivalMs": 112383.68325708478
+     },
+     {
+      "tDevUs": 12400000,
+      "arrivalMs": 112425.6006942699
+     },
+     {
+      "tDevUs": 12450000,
+      "arrivalMs": 112469.75621238233
+     },
+     {
+      "tDevUs": 12500000,
+      "arrivalMs": 112515.8390650303
+     },
+     {
+      "tDevUs": 12550000,
+      "arrivalMs": 112564.91792653687
+     },
+     {
+      "tDevUs": 12600000,
+      "arrivalMs": 112610.69285271884
+     },
+     {
+      "tDevUs": 12650000,
+      "arrivalMs": 112674.7545904274
+     },
+     {
+      "tDevUs": 12700000,
+      "arrivalMs": 112717.528503633
+     },
+     {
+      "tDevUs": 12750000,
+      "arrivalMs": 112760.37355934957
+     },
+     {
+      "tDevUs": 12800000,
+      "arrivalMs": 112807.69272668524
+     },
+     {
+      "tDevUs": 12850000,
+      "arrivalMs": 112874.54872584836
+     },
+     {
+      "tDevUs": 12900000,
+      "arrivalMs": 112913.4621801925
+     },
+     {
+      "tDevUs": 12950000,
+      "arrivalMs": 112969.5839976671
+     },
+     {
+      "tDevUs": 13000000,
+      "arrivalMs": 113014.36036964628
+     },
+     {
+      "tDevUs": 13050000,
+      "arrivalMs": 113080.7586452227
+     },
+     {
+      "tDevUs": 13100000,
+      "arrivalMs": 113131.61034808905
+     },
+     {
+      "tDevUs": 13150000,
+      "arrivalMs": 113155.17278950922
+     },
+     {
+      "tDevUs": 13200000,
+      "arrivalMs": 113210.66559034323
+     },
+     {
+      "tDevUs": 13250000,
+      "arrivalMs": 113264.4822211529
+     },
+     {
+      "tDevUs": 13300000,
+      "arrivalMs": 113334.27149153785
+     },
+     {
+      "tDevUs": 13350000,
+      "arrivalMs": 113378.15101127188
+     },
+     {
+      "tDevUs": 13400000,
+      "arrivalMs": 113414.85286943553
+     },
+     {
+      "tDevUs": 13450000,
+      "arrivalMs": 113461.08089389144
+     },
+     {
+      "tDevUs": 13500000,
+      "arrivalMs": 113524.93365209171
+     },
+     {
+      "tDevUs": 13550000,
+      "arrivalMs": 113579.84103210462
+     },
+     {
+      "tDevUs": 13600000,
+      "arrivalMs": 113632.68562415682
+     },
+     {
+      "tDevUs": 13650000,
+      "arrivalMs": 113665.04549444374
+     },
+     {
+      "tDevUs": 13700000,
+      "arrivalMs": 113731.211796074
+     },
+     {
+      "tDevUs": 13750000,
+      "arrivalMs": 113775.36330546459
+     },
+     {
+      "tDevUs": 13800000,
+      "arrivalMs": 113819.29496167837
+     },
+     {
+      "tDevUs": 13850000,
+      "arrivalMs": 113884.33524689479
+     },
+     {
+      "tDevUs": 13900000,
+      "arrivalMs": 113911.81921304614
+     },
+     {
+      "tDevUs": 13950000,
+      "arrivalMs": 113976.55395558724
+     },
+     {
+      "tDevUs": 14000000,
+      "arrivalMs": 114007.34040691251
+     },
+     {
+      "tDevUs": 14050000,
+      "arrivalMs": 114059.90082425383
+     },
+     {
+      "tDevUs": 14100000,
+      "arrivalMs": 114132.14963350525
+     },
+     {
+      "tDevUs": 14150000,
+      "arrivalMs": 114161.21904584974
+     },
+     {
+      "tDevUs": 14200000,
+      "arrivalMs": 114227.61348548149
+     },
+     {
+      "tDevUs": 14250000,
+      "arrivalMs": 114272.85626490397
+     },
+     {
+      "tDevUs": 14300000,
+      "arrivalMs": 114330.09396587117
+     },
+     {
+      "tDevUs": 14350000,
+      "arrivalMs": 114365.91323998217
+     },
+     {
+      "tDevUs": 14400000,
+      "arrivalMs": 114415.08855705005
+     },
+     {
+      "tDevUs": 14450000,
+      "arrivalMs": 114463.62645862233
+     },
+     {
+      "tDevUs": 14500000,
+      "arrivalMs": 114530.9225947076
+     },
+     {
+      "tDevUs": 14550000,
+      "arrivalMs": 114573.02947586674
+     },
+     {
+      "tDevUs": 14600000,
+      "arrivalMs": 114633.54922371516
+     },
+     {
+      "tDevUs": 14650000,
+      "arrivalMs": 114681.5479531415
+     },
+     {
+      "tDevUs": 14700000,
+      "arrivalMs": 114709.00037932186
+     },
+     {
+      "tDevUs": 14750000,
+      "arrivalMs": 114771.48511422207
+     },
+     {
+      "tDevUs": 14800000,
+      "arrivalMs": 114808.08824994044
+     },
+     {
+      "tDevUs": 14850000,
+      "arrivalMs": 114856.14413395792
+     },
+     {
+      "tDevUs": 14900000,
+      "arrivalMs": 114907.17580256496
+     },
+     {
+      "tDevUs": 14950000,
+      "arrivalMs": 114980.975050721
+     },
+     {
+      "tDevUs": 15000000,
+      "arrivalMs": 115028.64349346176
+     },
+     {
+      "tDevUs": 15050000,
+      "arrivalMs": 115079.86517914408
+     },
+     {
+      "tDevUs": 15100000,
+      "arrivalMs": 115115.24692392349
+     },
+     {
+      "tDevUs": 15150000,
+      "arrivalMs": 115173.48558097678
+     },
+     {
+      "tDevUs": 15200000,
+      "arrivalMs": 115228.49710804898
+     },
+     {
+      "tDevUs": 15250000,
+      "arrivalMs": 115266.39118886516
+     },
+     {
+      "tDevUs": 15300000,
+      "arrivalMs": 115322.18344576798
+     },
+     {
+      "tDevUs": 15350000,
+      "arrivalMs": 115361.78142218247
+     },
+     {
+      "tDevUs": 15400000,
+      "arrivalMs": 115407.53229787058
+     },
+     {
+      "tDevUs": 15450000,
+      "arrivalMs": 115463.09170928945
+     },
+     {
+      "tDevUs": 15500000,
+      "arrivalMs": 115531.82304383565
+     },
+     {
+      "tDevUs": 15550000,
+      "arrivalMs": 115572.04340499721
+     },
+     {
+      "tDevUs": 15600000,
+      "arrivalMs": 115632.87201606327
+     },
+     {
+      "tDevUs": 15650000,
+      "arrivalMs": 115668.86307777124
+     },
+     {
+      "tDevUs": 15700000,
+      "arrivalMs": 115713.45548298323
+     },
+     {
+      "tDevUs": 15750000,
+      "arrivalMs": 115778.76043990682
+     },
+     {
+      "tDevUs": 15800000,
+      "arrivalMs": 115829.99304469938
+     },
+     {
+      "tDevUs": 15850000,
+      "arrivalMs": 115855.54145233461
+     },
+     {
+      "tDevUs": 15900000,
+      "arrivalMs": 115925.29234917072
+     },
+     {
+      "tDevUs": 15950000,
+      "arrivalMs": 115957.9404936785
+     },
+     {
+      "tDevUs": 16000000,
+      "arrivalMs": 116008.65307495283
+     },
+     {
+      "tDevUs": 16050000,
+      "arrivalMs": 116081.7618021114
+     },
+     {
+      "tDevUs": 16100000,
+      "arrivalMs": 116106.4207061067
+     },
+     {
+      "tDevUs": 16150000,
+      "arrivalMs": 116162.41900094601
+     },
+     {
+      "tDevUs": 16200000,
+      "arrivalMs": 116234.88475495817
+     },
+     {
+      "tDevUs": 16250000,
+      "arrivalMs": 116267.88040762291
+     },
+     {
+      "tDevUs": 16300000,
+      "arrivalMs": 116308.72674541776
+     },
+     {
+      "tDevUs": 16350000,
+      "arrivalMs": 116360.29150312385
+     },
+     {
+      "tDevUs": 16400000,
+      "arrivalMs": 116412.52260855293
+     },
+     {
+      "tDevUs": 16450000,
+      "arrivalMs": 116477.61019249611
+     },
+     {
+      "tDevUs": 16500000,
+      "arrivalMs": 116508.38502437959
+     },
+     {
+      "tDevUs": 16550000,
+      "arrivalMs": 116582.63293254838
+     },
+     {
+      "tDevUs": 16600000,
+      "arrivalMs": 116616.66831811632
+     },
+     {
+      "tDevUs": 16650000,
+      "arrivalMs": 116684.43792109584
+     },
+     {
+      "tDevUs": 16700000,
+      "arrivalMs": 116732.61668184452
+     },
+     {
+      "tDevUs": 16750000,
+      "arrivalMs": 116764.17070754846
+     },
+     {
+      "tDevUs": 16800000,
+      "arrivalMs": 116812.96230408123
+     },
+     {
+      "tDevUs": 16850000,
+      "arrivalMs": 116869.68030287916
+     },
+     {
+      "tDevUs": 16900000,
+      "arrivalMs": 116908.38387431852
+     },
+     {
+      "tDevUs": 16950000,
+      "arrivalMs": 116974.95150598467
+     },
+     {
+      "tDevUs": 17000000,
+      "arrivalMs": 117006.58860640242
+     },
+     {
+      "tDevUs": 17050000,
+      "arrivalMs": 117055.72518454556
+     },
+     {
+      "tDevUs": 17100000,
+      "arrivalMs": 117134.89750879651
+     },
+     {
+      "tDevUs": 17150000,
+      "arrivalMs": 117164.29649580146
+     },
+     {
+      "tDevUs": 17200000,
+      "arrivalMs": 117223.33711929565
+     },
+     {
+      "tDevUs": 17250000,
+      "arrivalMs": 117268.9453360389
+     },
+     {
+      "tDevUs": 17300000,
+      "arrivalMs": 117314.85842583208
+     },
+     {
+      "tDevUs": 17350000,
+      "arrivalMs": 117357.35894370143
+     },
+     {
+      "tDevUs": 17400000,
+      "arrivalMs": 117432.88176051497
+     },
+     {
+      "tDevUs": 17450000,
+      "arrivalMs": 117484.58439830515
+     },
+     {
+      "tDevUs": 17500000,
+      "arrivalMs": 117534.5938951349
+     },
+     {
+      "tDevUs": 17550000,
+      "arrivalMs": 117558.85086930382
+     },
+     {
+      "tDevUs": 17600000,
+      "arrivalMs": 117611.97579810109
+     },
+     {
+      "tDevUs": 17650000,
+      "arrivalMs": 117674.06420640035
+     },
+     {
+      "tDevUs": 17700000,
+      "arrivalMs": 117734.9385865767
+     },
+     {
+      "tDevUs": 17750000,
+      "arrivalMs": 117771.83739592455
+     },
+     {
+      "tDevUs": 17800000,
+      "arrivalMs": 117826.20569424143
+     },
+     {
+      "tDevUs": 17850000,
+      "arrivalMs": 117875.42503286626
+     },
+     {
+      "tDevUs": 17900000,
+      "arrivalMs": 117913.3525797556
+     },
+     {
+      "tDevUs": 17950000,
+      "arrivalMs": 117971.8380678874
+     },
+     {
+      "tDevUs": 18000000,
+      "arrivalMs": 118014.81963353438
+     },
+     {
+      "tDevUs": 18050000,
+      "arrivalMs": 118063.00143588254
+     },
+     {
+      "tDevUs": 18100000,
+      "arrivalMs": 118108.06106296153
+     },
+     {
+      "tDevUs": 18150000,
+      "arrivalMs": 118164.05360170694
+     },
+     {
+      "tDevUs": 18200000,
+      "arrivalMs": 118235.14130151659
+     },
+     {
+      "tDevUs": 18250000,
+      "arrivalMs": 118269.087067216
+     },
+     {
+      "tDevUs": 18300000,
+      "arrivalMs": 118325.22031603538
+     },
+     {
+      "tDevUs": 18350000,
+      "arrivalMs": 118374.97398240809
+     },
+     {
+      "tDevUs": 18400000,
+      "arrivalMs": 118433.90203566746
+     },
+     {
+      "tDevUs": 18450000,
+      "arrivalMs": 118467.40435653416
+     },
+     {
+      "tDevUs": 18500000,
+      "arrivalMs": 118514.90352884553
+     },
+     {
+      "tDevUs": 18550000,
+      "arrivalMs": 118565.52724244061
+     },
+     {
+      "tDevUs": 18600000,
+      "arrivalMs": 118615.22205440658
+     },
+     {
+      "tDevUs": 18650000,
+      "arrivalMs": 118681.14404297477
+     },
+     {
+      "tDevUs": 18700000,
+      "arrivalMs": 118732.54500736565
+     },
+     {
+      "tDevUs": 18750000,
+      "arrivalMs": 118764.83427989017
+     },
+     {
+      "tDevUs": 18800000,
+      "arrivalMs": 118815.79000216952
+     },
+     {
+      "tDevUs": 18850000,
+      "arrivalMs": 118872.09676242546
+     },
+     {
+      "tDevUs": 18900000,
+      "arrivalMs": 118923.14956308951
+     },
+     {
+      "tDevUs": 18950000,
+      "arrivalMs": 118973.66887620003
+     },
+     {
+      "tDevUs": 19000000,
+      "arrivalMs": 119013.15294011685
+     },
+     {
+      "tDevUs": 19050000,
+      "arrivalMs": 119056.42122085339
+     },
+     {
+      "tDevUs": 19100000,
+      "arrivalMs": 119113.13277899484
+     },
+     {
+      "tDevUs": 19150000,
+      "arrivalMs": 119157.99982601614
+     },
+     {
+      "tDevUs": 19200000,
+      "arrivalMs": 119222.37614264747
+     },
+     {
+      "tDevUs": 19250000,
+      "arrivalMs": 119257.97749102618
+     },
+     {
+      "tDevUs": 19300000,
+      "arrivalMs": 119308.11389376764
+     },
+     {
+      "tDevUs": 19350000,
+      "arrivalMs": 119374.9314628069
+     },
+     {
+      "tDevUs": 19400000,
+      "arrivalMs": 119414.60464651258
+     },
+     {
+      "tDevUs": 19450000,
+      "arrivalMs": 119479.65554273647
+     },
+     {
+      "tDevUs": 19500000,
+      "arrivalMs": 119520.69783128251
+     },
+     {
+      "tDevUs": 19550000,
+      "arrivalMs": 119581.78946933338
+     },
+     {
+      "tDevUs": 19600000,
+      "arrivalMs": 119610.54538788488
+     },
+     {
+      "tDevUs": 19650000,
+      "arrivalMs": 119670.9728875784
+     },
+     {
+      "tDevUs": 19700000,
+      "arrivalMs": 119729.78950481239
+     },
+     {
+      "tDevUs": 19750000,
+      "arrivalMs": 119758.26320958792
+     },
+     {
+      "tDevUs": 19800000,
+      "arrivalMs": 119834.43683846919
+     },
+     {
+      "tDevUs": 19850000,
+      "arrivalMs": 119861.16726325115
+     },
+     {
+      "tDevUs": 19900000,
+      "arrivalMs": 119929.26626948958
+     },
+     {
+      "tDevUs": 19950000,
+      "arrivalMs": 119985.53687613433
+     },
+     {
+      "tDevUs": 20000000,
+      "arrivalMs": 120030.6465043423
+     },
+     {
+      "tDevUs": 20050000,
+      "arrivalMs": 120065.6035200838
+     },
+     {
+      "tDevUs": 20100000,
+      "arrivalMs": 120109.22633203745
+     },
+     {
+      "tDevUs": 20150000,
+      "arrivalMs": 120171.46074753167
+     },
+     {
+      "tDevUs": 20200000,
+      "arrivalMs": 120233.62070817631
+     },
+     {
+      "tDevUs": 20250000,
+      "arrivalMs": 120264.85468483112
+     },
+     {
+      "tDevUs": 20300000,
+      "arrivalMs": 120332.87276393086
+     },
+     {
+      "tDevUs": 20350000,
+      "arrivalMs": 120360.32041941081
+     },
+     {
+      "tDevUs": 20400000,
+      "arrivalMs": 120433.39445023178
+     },
+     {
+      "tDevUs": 20450000,
+      "arrivalMs": 120457.04279837692
+     },
+     {
+      "tDevUs": 20500000,
+      "arrivalMs": 120515.58206033282
+     },
+     {
+      "tDevUs": 20550000,
+      "arrivalMs": 120583.20264851143
+     },
+     {
+      "tDevUs": 20600000,
+      "arrivalMs": 120630.23568842951
+     },
+     {
+      "tDevUs": 20650000,
+      "arrivalMs": 120683.3446130099
+     },
+     {
+      "tDevUs": 20700000,
+      "arrivalMs": 120731.36155566739
+     },
+     {
+      "tDevUs": 20750000,
+      "arrivalMs": 120778.53554656213
+     },
+     {
+      "tDevUs": 20800000,
+      "arrivalMs": 120826.847855379
+     },
+     {
+      "tDevUs": 20850000,
+      "arrivalMs": 120861.51464596932
+     },
+     {
+      "tDevUs": 20900000,
+      "arrivalMs": 120919.15914002928
+     },
+     {
+      "tDevUs": 20950000,
+      "arrivalMs": 120960.92690831255
+     },
+     {
+      "tDevUs": 21000000,
+      "arrivalMs": 121027.64473355906
+     },
+     {
+      "tDevUs": 21050000,
+      "arrivalMs": 121076.24336219057
+     },
+     {
+      "tDevUs": 21100000,
+      "arrivalMs": 121113.79759223381
+     },
+     {
+      "tDevUs": 21150000,
+      "arrivalMs": 121158.16242580043
+     },
+     {
+      "tDevUs": 21200000,
+      "arrivalMs": 121235.14157649965
+     },
+     {
+      "tDevUs": 21250000,
+      "arrivalMs": 121280.49757885117
+     },
+     {
+      "tDevUs": 21300000,
+      "arrivalMs": 121322.73809794178
+     },
+     {
+      "tDevUs": 21350000,
+      "arrivalMs": 121372.51132955954
+     },
+     {
+      "tDevUs": 21400000,
+      "arrivalMs": 121431.81877998995
+     },
+     {
+      "tDevUs": 21450000,
+      "arrivalMs": 121469.88929032866
+     },
+     {
+      "tDevUs": 21500000,
+      "arrivalMs": 121518.17131334162
+     },
+     {
+      "tDevUs": 21550000,
+      "arrivalMs": 121566.47007434686
+     },
+     {
+      "tDevUs": 21600000,
+      "arrivalMs": 121614.05907277415
+     },
+     {
+      "tDevUs": 21650000,
+      "arrivalMs": 121657.06225508475
+     },
+     {
+      "tDevUs": 21700000,
+      "arrivalMs": 121725.73316532001
+     },
+     {
+      "tDevUs": 21750000,
+      "arrivalMs": 121768.85051646896
+     },
+     {
+      "tDevUs": 21800000,
+      "arrivalMs": 121823.47810894733
+     },
+     {
+      "tDevUs": 21850000,
+      "arrivalMs": 121858.23964892411
+     },
+     {
+      "tDevUs": 21900000,
+      "arrivalMs": 121917.02830331058
+     },
+     {
+      "tDevUs": 21950000,
+      "arrivalMs": 121960.53852341867
+     },
+     {
+      "tDevUs": 22000000,
+      "arrivalMs": 122010.15387045857
+     },
+     {
+      "tDevUs": 22050000,
+      "arrivalMs": 122064.18338906748
+     },
+     {
+      "tDevUs": 22100000,
+      "arrivalMs": 122131.28803142956
+     },
+     {
+      "tDevUs": 22150000,
+      "arrivalMs": 122168.36391939195
+     },
+     {
+      "tDevUs": 22200000,
+      "arrivalMs": 122218.47246455764
+     },
+     {
+      "tDevUs": 22250000,
+      "arrivalMs": 122274.82334768977
+     },
+     {
+      "tDevUs": 22300000,
+      "arrivalMs": 122313.46588959888
+     },
+     {
+      "tDevUs": 22350000,
+      "arrivalMs": 122356.69431519126
+     },
+     {
+      "tDevUs": 22400000,
+      "arrivalMs": 122422.34105219661
+     },
+     {
+      "tDevUs": 22450000,
+      "arrivalMs": 122471.51698858672
+     },
+     {
+      "tDevUs": 22500000,
+      "arrivalMs": 122525.96518777024
+     },
+     {
+      "tDevUs": 22550000,
+      "arrivalMs": 122569.65950866925
+     },
+     {
+      "tDevUs": 22600000,
+      "arrivalMs": 122627.11539391975
+     },
+     {
+      "tDevUs": 22650000,
+      "arrivalMs": 122678.47265847483
+     },
+     {
+      "tDevUs": 22700000,
+      "arrivalMs": 122713.69124025488
+     },
+     {
+      "tDevUs": 22750000,
+      "arrivalMs": 122771.40216752148
+     },
+     {
+      "tDevUs": 22800000,
+      "arrivalMs": 122820.92480662744
+     },
+     {
+      "tDevUs": 22850000,
+      "arrivalMs": 122863.32186255117
+     },
+     {
+      "tDevUs": 22900000,
+      "arrivalMs": 122918.94738398753
+     },
+     {
+      "tDevUs": 22950000,
+      "arrivalMs": 122973.40222303465
+     }
+    ],
+    "hostS": [
+     103.30663092732338,
+     103.30663192732338,
+     103.30663292732338,
+     103.30663392732338,
+     103.30663492732337,
+     103.30663592732337,
+     103.31028207077217,
+     103.36028207077217,
+     103.40549578760321,
+     103.45354042429565,
+     103.50354042429565,
+     103.55354042429565,
+     103.60354042429564,
+     103.65279318160053,
+     103.70279318160053,
+     103.75279318160052,
+     103.80279318160052,
+     103.85279318160052,
+     103.90279318160053,
+     103.95279318160053,
+     104.00279318160052,
+     104.05279318160052,
+     104.10279318160052,
+     104.15279318160053,
+     104.20279318160053,
+     104.25279318160052,
+     104.30279318160052,
+     104.35279318160052,
+     104.40279318160053,
+     104.45279318160053,
+     104.50279318160052,
+     104.55279318160052,
+     104.60279318160052,
+     104.65279318160053,
+     104.70279318160053,
+     104.75279318160052,
+     104.80279318160052,
+     104.85279318160052,
+     104.90279318160053,
+     104.95279318160053,
+     105.00279318160052,
+     105.05279318160052,
+     105.10279318160052,
+     105.15279318160053,
+     105.20279318160053,
+     105.25279318160052,
+     105.30279318160052,
+     105.35279318160052,
+     105.40279318160053,
+     105.45279318160053,
+     105.50279318160052,
+     105.55279318160052,
+     105.60279318160052,
+     105.65279318160053,
+     105.70279318160053,
+     105.75279318160052,
+     105.80279318160052,
+     105.85279318160052,
+     105.90279318160053,
+     105.95279318160053,
+     106.00279318160052,
+     106.05279318160052,
+     106.10279318160052,
+     106.15279318160053,
+     106.20279318160053,
+     106.25279318160052,
+     106.30279318160052,
+     106.35279318160052,
+     106.40279318160053,
+     106.45279318160053,
+     106.50279318160052,
+     106.55279318160052,
+     106.60279318160052,
+     106.65279318160053,
+     106.70279318160053,
+     106.75279318160052,
+     106.80279318160052,
+     106.85279318160052,
+     106.90279318160053,
+     106.95279318160053,
+     107.00279318160052,
+     107.05279318160052,
+     107.10279318160052,
+     107.15279318160053,
+     107.20279318160053,
+     107.25279318160052,
+     107.30279318160052,
+     107.35329318160052,
+     107.40329318160053,
+     107.45329318160053,
+     107.50329318160053,
+     107.55329318160052,
+     107.60329318160052,
+     107.65329318160053,
+     107.70329318160053,
+     107.75329318160053,
+     107.80329318160052,
+     107.85329318160052,
+     107.90329318160053,
+     107.95329318160053,
+     108.00329318160053,
+     108.05329318160052,
+     108.10329318160052,
+     108.15329318160053,
+     108.20329318160053,
+     108.25329318160053,
+     108.30329318160052,
+     108.35329318160052,
+     108.40329318160053,
+     108.45329318160053,
+     108.50329318160053,
+     108.55329318160052,
+     108.60329318160052,
+     108.65329318160053,
+     108.70329318160053,
+     108.75329318160053,
+     108.80329318160052,
+     108.85329318160052,
+     108.90329318160053,
+     108.95329318160053,
+     109.00329318160053,
+     109.05329318160052,
+     109.10329318160052,
+     109.15329318160053,
+     109.20329318160053,
+     109.25329318160053,
+     109.30329318160052,
+     109.35329318160052,
+     109.40377143071802,
+     109.45377386738923,
+     109.50377630406044,
+     109.55377874073164,
+     109.60378117740285,
+     109.65378361407404,
+     109.70378605074525,
+     109.75378848741646,
+     109.80379092408766,
+     109.85379336075886,
+     109.90379579743006,
+     109.95379823410127,
+     110.00380067077248,
+     110.05380310744367,
+     110.10380554411488,
+     110.15380798078608,
+     110.20381041745729,
+     110.25381285412848,
+     110.30381529079969,
+     110.3538177274709,
+     110.4038201641421,
+     110.45382260081331,
+     110.5038250374845,
+     110.55382747415571,
+     110.60382991082692,
+     110.65383234749811,
+     110.70383478416932,
+     110.75383722084052,
+     110.80383965751173,
+     110.85384209418294,
+     110.90384453085413,
+     110.95384696752534,
+     111.00384940419654,
+     111.05385184086775,
+     111.10385427753894,
+     111.15385671421015,
+     111.20385915088136,
+     111.25386158755256,
+     111.30386402422377,
+     111.35386646089496,
+     111.40386889756617,
+     111.45437133423738,
+     111.50437557568596,
+     111.55437981713452,
+     111.6043840585831,
+     111.65438830003166,
+     111.70439254148023,
+     111.7543967829288,
+     111.80440102437737,
+     111.85440526582593,
+     111.9044095072745,
+     111.95441374872307,
+     112.00441799017163,
+     112.05442223162021,
+     112.10442647306877,
+     112.15443071451735,
+     112.20443495596591,
+     112.25443919741448,
+     112.30444343886305,
+     112.35444768031162,
+     112.40445192176018,
+     112.45445616320876,
+     112.50446040465732,
+     112.5544646461059,
+     112.60446888755446,
+     112.65447312900304,
+     112.7044773704516,
+     112.75448161190016,
+     112.80448585334874,
+     112.85449009479731,
+     112.90449433624588,
+     112.95449857769444,
+     113.00450281914301,
+     113.05450706059158,
+     113.10451130204015,
+     113.15451554348871,
+     113.20451978493729,
+     113.25452402638585,
+     113.30452826783443,
+     113.35453250928299,
+     113.40453675073157,
+     113.45454099218013,
+     113.50481123868767,
+     113.55481662032682,
+     113.60482200196597,
+     113.65482738360512,
+     113.70483276524428,
+     113.75483814688343,
+     113.80484352852258,
+     113.85484891016173,
+     113.90485429180089,
+     113.95485967344005,
+     114.00486505507921,
+     114.05487043671836,
+     114.10487581835751,
+     114.15488119999667,
+     114.20488658163582,
+     114.25489196327497,
+     114.30489734491412,
+     114.35490272655328,
+     114.40490810819243,
+     114.45491348983158,
+     114.50491887147074,
+     114.55492425310989,
+     114.60492963474904,
+     114.6549350163882,
+     114.70494039802735,
+     114.75494577966651,
+     114.80495116130567,
+     114.85495654294482,
+     114.90496192458397,
+     114.95496730622312,
+     115.00497268786228,
+     115.05497806950143,
+     115.10498345114058,
+     115.15498883277974,
+     115.20499421441889,
+     115.25499959605804,
+     115.3050049776972,
+     115.35501035933635,
+     115.4050157409755,
+     115.45502112261465,
+     115.50552650425381,
+     115.55553331498325,
+     115.6055401257127,
+     115.65554693644214,
+     115.70555374717158,
+     115.75556055790102,
+     115.80556736863046,
+     115.8555414523346,
+     115.90554826306405,
+     115.9555550737935,
+     116.00556188452293,
+     116.05556869525239,
+     116.10557550598182,
+     116.15558231671127,
+     116.20558912744072,
+     116.25559593817016,
+     116.3056027488996,
+     116.35560955962904,
+     116.40561637035849,
+     116.45562318108793,
+     116.50562999181737,
+     116.55563680254681,
+     116.60564361327626,
+     116.6556504240057,
+     116.70565723473514,
+     116.75566404546458,
+     116.80567085619404,
+     116.85567766692347,
+     116.90568447765293,
+     116.95569128838237,
+     117.00569809911181,
+     117.05570490984125,
+     117.1057117205707,
+     117.15571853130014,
+     117.20572534202958,
+     117.25573215275902,
+     117.30573896348847,
+     117.35574577421791,
+     117.40575258494735,
+     117.4557593956768,
+     117.50579613265509,
+     117.55580385024057,
+     117.60581156782604,
+     117.65581928541151,
+     117.70582700299698,
+     117.75583472058244,
+     117.80584243816791,
+     117.85585015575339,
+     117.90585787333885,
+     117.95586559092432,
+     118.00587330850979,
+     118.05588102609526,
+     118.10588874368074,
+     118.1558964612662,
+     118.20590417885167,
+     118.25591189643714,
+     118.30591961402261,
+     118.35592733160809,
+     118.40593504919354,
+     118.45594276677902,
+     118.50595048436449,
+     118.55595820194996,
+     118.60596591953544,
+     118.6559736371209,
+     118.70598135470637,
+     118.75598907229184,
+     118.80599678987731,
+     118.85600450746277,
+     118.90601222504824,
+     118.95601994263372,
+     119.00602766021919,
+     119.05603537780465,
+     119.10604309539012,
+     119.1560508129756,
+     119.20605853056105,
+     119.25606624814654,
+     119.306073965732,
+     119.35608168331747,
+     119.40608940090294,
+     119.4560971184884,
+     119.50610483607389,
+     119.5565050641069,
+     119.60651344843225,
+     119.6565218327576,
+     119.70653021708296,
+     119.75653860140831,
+     119.80654698573366,
+     119.856555370059,
+     119.90656375438436,
+     119.9565721387097,
+     120.00658052303507,
+     120.0565889073604,
+     120.10659729168577,
+     120.15660567601111,
+     120.20661406033646,
+     120.25662244466182,
+     120.30663082898717,
+     120.35663921331252,
+     120.40664759763787,
+     120.45665598196322,
+     120.50666436628858,
+     120.55667275061393,
+     120.60668113493928,
+     120.65668951926463,
+     120.70669790358998,
+     120.75670628791534,
+     120.80671467224069,
+     120.85672305656604,
+     120.90673144089138,
+     120.95673982521673,
+     121.00674820954208,
+     121.05675659386743,
+     121.10676497819279,
+     121.15677336251814,
+     121.20678174684349,
+     121.25679013116884,
+     121.3067985154942,
+     121.35680689981955,
+     121.4068152841449,
+     121.45682366847025,
+     121.5068320527956,
+     121.55684043712095,
+     121.6072495034965,
+     121.65706225508475,
+     121.70707124226386,
+     121.75708022944298,
+     121.80708921662209,
+     121.8570982038012,
+     121.90710719098033,
+     121.95711617815942,
+     122.00712516533855,
+     122.05713415251765,
+     122.10714313969677,
+     122.15715212687589,
+     122.207161114055,
+     122.25717010123411,
+     122.30717908841322,
+     122.35669431519125,
+     122.40670330237037,
+     122.45671228954949,
+     122.5067212767286,
+     122.55673026390771,
+     122.60673925108682,
+     122.65674823826593,
+     122.70675722544505,
+     122.75676621262416,
+     122.80677519980327,
+     122.85678418698238,
+     122.90679317416149,
+     122.9568021613406
+    ]
+   },
+   {
+    "label": "sparse touch frames",
+    "bootId": "000000000000b007",
+    "observations": [
+     {
+      "tDevUs": 3000000,
+      "arrivalMs": 103329.48102815668
+     },
+     {
+      "tDevUs": 3700000,
+      "arrivalMs": 103728.95482461178
+     },
+     {
+      "tDevUs": 4400000,
+      "arrivalMs": 104401.9365410318
+     },
+     {
+      "tDevUs": 5100000,
+      "arrivalMs": 105102.50615985478
+     },
+     {
+      "tDevUs": 5800000,
+      "arrivalMs": 105824.74496634389
+     },
+     {
+      "tDevUs": 6500000,
+      "arrivalMs": 106521.47909967205
+     },
+     {
+      "tDevUs": 7200000,
+      "arrivalMs": 107219.2119120432
+     },
+     {
+      "tDevUs": 7900000,
+      "arrivalMs": 107908.08409372767
+     },
+     {
+      "tDevUs": 8600000,
+      "arrivalMs": 108616.73832497036
+     },
+     {
+      "tDevUs": 9300000,
+      "arrivalMs": 109316.48405200921
+     },
+     {
+      "tDevUs": 10000000,
+      "arrivalMs": 110015.43612051336
+     },
+     {
+      "tDevUs": 10700000,
+      "arrivalMs": 110702.47148610764
+     },
+     {
+      "tDevUs": 11400000,
+      "arrivalMs": 111410.36008920874
+     },
+     {
+      "tDevUs": 12100000,
+      "arrivalMs": 112108.96595460614
+     },
+     {
+      "tDevUs": 12800000,
+      "arrivalMs": 112818.57036243712
+     },
+     {
+      "tDevUs": 13500000,
+      "arrivalMs": 113526.44458688851
+     },
+     {
+      "tDevUs": 14200000,
+      "arrivalMs": 114224.80186419279
+     },
+     {
+      "tDevUs": 14900000,
+      "arrivalMs": 114912.3653114229
+     },
+     {
+      "tDevUs": 15600000,
+      "arrivalMs": 115609.10562566179
+     },
+     {
+      "tDevUs": 16300000,
+      "arrivalMs": 116303.52722224948
+     },
+     {
+      "tDevUs": 17000000,
+      "arrivalMs": 116996.27772988178
+     },
+     {
+      "tDevUs": 17700000,
+      "arrivalMs": 117695.74334571273
+     },
+     {
+      "tDevUs": 18400000,
+      "arrivalMs": 118408.58681586292
+     },
+     {
+      "tDevUs": 19100000,
+      "arrivalMs": 119103.91395383561
+     },
+     {
+      "tDevUs": 19800000,
+      "arrivalMs": 119805.48044765701
+     },
+     {
+      "tDevUs": 20500000,
+      "arrivalMs": 120520.55368373485
+     },
+     {
+      "tDevUs": 21200000,
+      "arrivalMs": 121209.29258307438
+     },
+     {
+      "tDevUs": 21900000,
+      "arrivalMs": 121910.05531083078
+     },
+     {
+      "tDevUs": 22600000,
+      "arrivalMs": 122600.04370221344
+     },
+     {
+      "tDevUs": 23300000,
+      "arrivalMs": 123293.39574237421
+     },
+     {
+      "tDevUs": 24000000,
+      "arrivalMs": 124002.15428786282
+     },
+     {
+      "tDevUs": 24700000,
+      "arrivalMs": 124696.2209217896
+     },
+     {
+      "tDevUs": 25400000,
+      "arrivalMs": 125407.1467153751
+     },
+     {
+      "tDevUs": 26100000,
+      "arrivalMs": 126121.52050704579
+     },
+     {
+      "tDevUs": 26800000,
+      "arrivalMs": 126811.51439092036
+     },
+     {
+      "tDevUs": 27500000,
+      "arrivalMs": 127496.4553049047
+     },
+     {
+      "tDevUs": 28200000,
+      "arrivalMs": 128217.52714609746
+     },
+     {
+      "tDevUs": 28900000,
+      "arrivalMs": 128914.34279764266
+     },
+     {
+      "tDevUs": 29600000,
+      "arrivalMs": 129612.19205075681
+     },
+     {
+      "tDevUs": 30300000,
+      "arrivalMs": 130317.07780949694
+     }
+    ],
+    "hostS": [
+     103.32948102815668,
+     103.72895482461178,
+     104.4019365410318,
+     105.10193654103179,
+     105.8019365410318,
+     106.5019365410318,
+     107.2019365410318,
+     107.9024365410318,
+     108.60243654103179,
+     109.3024365410318,
+     110.0029365410318,
+     110.70247148610764,
+     111.40261148610765,
+     112.1027479748725,
+     112.80288621925493,
+     113.50302446363736,
+     114.20366270801979,
+     114.90384123907492,
+     115.60401977013005,
+     116.30352722224949,
+     116.9962777298818,
+     117.69574334571273,
+     118.39579506825315,
+     119.09584679079357,
+     119.795898513334,
+     120.49645023587443,
+     121.19644479131811,
+     121.8964393467618,
+     122.59693390220548,
+     123.2933957423742,
+     123.99334229656245,
+     124.69316783546813,
+     125.39305388201508,
+     126.09293992856203,
+     126.793325975109,
+     127.49316071410082,
+     128.19299545309266,
+     128.89333019208448,
+     129.59312629987392,
+     130.29292240766335
+    ]
+   },
+   {
+    "label": "a late packet must not step time back",
+    "bootId": "000000000000b007",
+    "observations": [
+     {
+      "tDevUs": 1000000,
+      "arrivalMs": 10000.0
+     },
+     {
+      "tDevUs": 1100000,
+      "arrivalMs": 10400.0
+     },
+     {
+      "tDevUs": 1050000,
+      "arrivalMs": 10410.0
+     },
+     {
+      "tDevUs": 1200000,
+      "arrivalMs": 10200.0
+     }
+    ],
+    "hostS": [
+     10.0,
+     10.1,
+     10.05,
+     10.2
+    ]
+   }
+  ],
+  "calibration": [
+   {
+    "label": "drift fit over spaced calibrations",
+    "bootId": "000000000000b007",
+    "queries": [
+     5000000,
+     80000000,
+     80000001,
+     200000000
+    ],
+    "steps": [
+     {
+      "probes": [
+       {
+        "hostSentMs": 59982.611562969505,
+        "hostReceivedMs": 60018.8590880588,
+        "devReceivedUs": 10000000,
+        "devSentUs": 10000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60011.09156838339,
+        "hostReceivedMs": 60028.88133500586,
+        "devReceivedUs": 10020000,
+        "devSentUs": 10020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60029.28050557263,
+        "hostReceivedMs": 60051.80468274901,
+        "devReceivedUs": 10040000,
+        "devSentUs": 10040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60043.833028219306,
+        "hostReceivedMs": 60069.77525452158,
+        "devReceivedUs": 10060000,
+        "devSentUs": 10060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60069.980060916954,
+        "hostReceivedMs": 60095.379640789106,
+        "devReceivedUs": 10080000,
+        "devSentUs": 10080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60081.35274229609,
+        "hostReceivedMs": 60113.80873711634,
+        "devReceivedUs": 10100000,
+        "devSentUs": 10100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60113.881243112,
+        "hostReceivedMs": 60138.834084083144,
+        "devReceivedUs": 10120000,
+        "devSentUs": 10120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60127.15362006649,
+        "hostReceivedMs": 60148.731126827246,
+        "devReceivedUs": 10140000,
+        "devSentUs": 10140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -49999886.45169462,
+       "rttUs": 17589.766622478,
+       "calibrationId": 1,
+       "slope": 1.0,
+       "interceptMs": 49999.88645169462,
+       "calibratedAtMs": 60148.731126827246,
+       "uncertaintyUs": 8855.918467489,
+       "driftPpm": null,
+       "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      },
+      "hostS": [
+       54.99988645169462,
+       129.99988645169464,
+       129.99988745169463,
+       249.99988645169464
+      ]
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 74999.06271511775,
+        "hostReceivedMs": 75022.89867473874,
+        "devReceivedUs": 25000000,
+        "devSentUs": 25000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75006.47750762047,
+        "hostReceivedMs": 75031.05438051479,
+        "devReceivedUs": 25020000,
+        "devSentUs": 25020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75031.84729825816,
+        "hostReceivedMs": 75054.94582129578,
+        "devReceivedUs": 25040000,
+        "devSentUs": 25040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75048.72714054555,
+        "hostReceivedMs": 75081.73346702271,
+        "devReceivedUs": 25060000,
+        "devSentUs": 25060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75079.88480826453,
+        "hostReceivedMs": 75086.52894953046,
+        "devReceivedUs": 25080000,
+        "devSentUs": 25080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75085.04969792163,
+        "hostReceivedMs": 75114.62034135812,
+        "devReceivedUs": 25100000,
+        "devSentUs": 25100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75106.52239835083,
+        "hostReceivedMs": 75126.01012106703,
+        "devReceivedUs": 25120000,
+        "devSentUs": 25120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 75132.86325611892,
+        "hostReceivedMs": 75160.40180064682,
+        "devReceivedUs": 25140000,
+        "devSentUs": 25140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -50003106.878897496,
+       "rttUs": 6444.1412659372645,
+       "calibrationId": 2,
+       "slope": 1.0,
+       "interceptMs": 50003.106878897495,
+       "calibratedAtMs": 75160.40180064682,
+       "uncertaintyUs": 3283.1057892186323,
+       "driftPpm": null,
+       "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+       ]
+      },
+      "hostS": [
+       55.0031068788975,
+       130.00310687889748,
+       130.00310787889748,
+       250.00310687889748
+      ]
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 80983.52931456221,
+        "hostReceivedMs": 81025.80654974119,
+        "devReceivedUs": 31000000,
+        "devSentUs": 31000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81021.52197264545,
+        "hostReceivedMs": 81028.55043990318,
+        "devReceivedUs": 31020000,
+        "devSentUs": 31020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81025.9460224374,
+        "hostReceivedMs": 81061.57539978137,
+        "devReceivedUs": 31040000,
+        "devSentUs": 31040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81049.26439197121,
+        "hostReceivedMs": 81073.02172915179,
+        "devReceivedUs": 31060000,
+        "devSentUs": 31060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81070.54311668644,
+        "hostReceivedMs": 81098.99803467283,
+        "devReceivedUs": 31080000,
+        "devSentUs": 31080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81091.04091965777,
+        "hostReceivedMs": 81110.03265740511,
+        "devReceivedUs": 31100000,
+        "devSentUs": 31100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81114.05460719418,
+        "hostReceivedMs": 81134.7386364041,
+        "devReceivedUs": 31120000,
+        "devSentUs": 31120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 81128.21075837525,
+        "hostReceivedMs": 81166.767391259,
+        "devReceivedUs": 31140000,
+        "devSentUs": 31140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -50004936.20627432,
+       "rttUs": 6828.467257725879,
+       "calibrationId": 3,
+       "slope": 1.0,
+       "interceptMs": 50004.936206274324,
+       "calibratedAtMs": 81166.767391259,
+       "uncertaintyUs": 3475.2687851129394,
+       "driftPpm": null,
+       "selected": [
+        false,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+       ]
+      },
+      "hostS": [
+       55.00493620627432,
+       130.00493620627432,
+       130.00493720627432,
+       250.00493620627432
+      ]
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 105001.49070745816,
+        "hostReceivedMs": 105021.33458450594,
+        "devReceivedUs": 55000000,
+        "devSentUs": 55000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105018.85389666904,
+        "hostReceivedMs": 105042.53140077193,
+        "devReceivedUs": 55020000,
+        "devSentUs": 55020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105033.74159391785,
+        "hostReceivedMs": 105051.76657718481,
+        "devReceivedUs": 55040000,
+        "devSentUs": 55040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105065.99564016893,
+        "hostReceivedMs": 105087.20838164195,
+        "devReceivedUs": 55060000,
+        "devSentUs": 55060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105081.07491971344,
+        "hostReceivedMs": 105095.14861922094,
+        "devReceivedUs": 55080000,
+        "devSentUs": 55080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105086.35210328981,
+        "hostReceivedMs": 105119.87027015047,
+        "devReceivedUs": 55100000,
+        "devSentUs": 55100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105109.53877097453,
+        "hostReceivedMs": 105139.995064174,
+        "devReceivedUs": 55120000,
+        "devSentUs": 55120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 105133.48963718912,
+        "hostReceivedMs": 105153.48332848049,
+        "devReceivedUs": 55140000,
+        "devSentUs": 55140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -50008011.76946719,
+       "rttUs": 13873.69950749171,
+       "calibrationId": 4,
+       "slope": 1.0,
+       "interceptMs": 50008.011769467186,
+       "calibratedAtMs": 105153.48332848049,
+       "uncertaintyUs": 6997.884909995855,
+       "driftPpm": null,
+       "selected": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false
+       ]
+      },
+      "hostS": [
+       55.00801176946719,
+       130.0080117694672,
+       130.0080127694672,
+       250.0080117694672
+      ]
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 130005.27903820526,
+        "hostReceivedMs": 130016.26332068464,
+        "devReceivedUs": 80000000,
+        "devSentUs": 80000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130022.0818351478,
+        "hostReceivedMs": 130037.30244541606,
+        "devReceivedUs": 80020000,
+        "devSentUs": 80020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130048.67569808642,
+        "hostReceivedMs": 130062.23782028971,
+        "devReceivedUs": 80040000,
+        "devSentUs": 80040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130051.64989913825,
+        "hostReceivedMs": 130090.21804702994,
+        "devReceivedUs": 80060000,
+        "devSentUs": 80060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130074.7087479499,
+        "hostReceivedMs": 130098.65056351382,
+        "devReceivedUs": 80080000,
+        "devSentUs": 80080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130099.28139983649,
+        "hostReceivedMs": 130119.74865286882,
+        "devReceivedUs": 80100000,
+        "devSentUs": 80100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130126.5647094143,
+        "hostReceivedMs": 130136.34166584865,
+        "devReceivedUs": 80120000,
+        "devSentUs": 80120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 130145.73299134841,
+        "hostReceivedMs": 130172.77051262854,
+        "devReceivedUs": 80140000,
+        "devSentUs": 80140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -50011353.18763149,
+       "rttUs": 9576.956434336626,
+       "calibrationId": 5,
+       "slope": 1.0001545389625313,
+       "interceptMs": 49998.971510499585,
+       "calibratedAtMs": 130172.77051262854,
+       "uncertaintyUs": 5483.06803684161,
+       "driftPpm": 154.53896253125876,
+       "selected": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false
+       ]
+      },
+      "hostS": [
+       54.99974420531224,
+       130.0113346275021,
+       130.01133562765665,
+       250.02987930300583
+      ]
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 190006.54196610223,
+        "hostReceivedMs": 190038.03573978523,
+        "devReceivedUs": 140000000,
+        "devSentUs": 140000200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190023.0991286887,
+        "hostReceivedMs": 190062.05200567556,
+        "devReceivedUs": 140020000,
+        "devSentUs": 140020200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190044.20802850518,
+        "hostReceivedMs": 190081.65249993332,
+        "devReceivedUs": 140040000,
+        "devSentUs": 140040200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190078.42889543434,
+        "hostReceivedMs": 190092.5214530876,
+        "devReceivedUs": 140060000,
+        "devSentUs": 140060200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190080.14486566006,
+        "hostReceivedMs": 190116.19149106278,
+        "devReceivedUs": 140080000,
+        "devSentUs": 140080200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190100.99699016497,
+        "hostReceivedMs": 190125.47911929307,
+        "devReceivedUs": 140100000,
+        "devSentUs": 140100200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190129.63661904438,
+        "hostReceivedMs": 190148.14945665243,
+        "devReceivedUs": 140120000,
+        "devSentUs": 140120200,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 190148.14578281526,
+        "hostReceivedMs": 190174.69982375856,
+        "devReceivedUs": 140140000,
+        "devSentUs": 140140200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -50025375.174260974,
+       "rttUs": 13892.526745449959,
+       "calibrationId": 6,
+       "slope": 1.0001837186453961,
+       "interceptMs": 49999.64352241492,
+       "calibratedAtMs": 190174.69982375856,
+       "uncertaintyUs": 10017.189553422579,
+       "driftPpm": 183.71864539612483,
+       "selected": [
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        false,
+        false
+       ]
+      },
+      "hostS": [
+       55.0005621156419,
+       130.0143410140466,
+       130.01434201423032,
+       250.03638725149412
+      ]
+     }
+    ]
+   },
+   {
+    "label": "probes that do not count",
+    "bootId": "000000000000b007",
+    "queries": [
+     1000000,
+     2000000
+    ],
+    "steps": [
+     {
+      "probes": [
+       {
+        "hostSentMs": 59996.0,
+        "hostReceivedMs": 60003.2,
+        "devReceivedUs": 1000000,
+        "devSentUs": 1000200,
+        "bootId": "0000000000000001"
+       }
+      ],
+      "error": "No valid four-timestamp probes for the current boot"
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 59996.0,
+        "hostReceivedMs": 60003.2,
+        "devReceivedUs": 1000000,
+        "devSentUs": 999000,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "error": "No valid four-timestamp probes for the current boot"
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 58500.0,
+        "hostReceivedMs": 61000.2,
+        "devReceivedUs": 1000000,
+        "devSentUs": 1000200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "error": "No valid four-timestamp probes for the current boot"
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 60001.0,
+        "hostReceivedMs": 60000.2,
+        "devReceivedUs": 1000000,
+        "devSentUs": 1000200,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "error": "No valid four-timestamp probes for the current boot"
+     },
+     {
+      "probes": [
+       {
+        "hostSentMs": 59999.99,
+        "hostReceivedMs": 60050.01,
+        "devReceivedUs": 1000000,
+        "devSentUs": 1050000,
+        "bootId": "000000000000b007"
+       },
+       {
+        "hostSentMs": 60100.0,
+        "hostReceivedMs": 60100.0,
+        "devReceivedUs": 1100000,
+        "devSentUs": 1100000,
+        "bootId": "000000000000b007"
+       }
+      ],
+      "expected": {
+       "offsetUs": -59000000.0,
+       "rttUs": 0.0,
+       "calibrationId": 1,
+       "slope": 1.0,
+       "interceptMs": 59000.0,
+       "calibratedAtMs": 60100.0,
+       "uncertaintyUs": 61.03515625,
+       "driftPpm": null,
+       "selected": [
+        false,
+        true
+       ]
+      },
+      "hostS": [
+       60.0,
+       61.0
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
