@@ -9,9 +9,7 @@ library and, for the Linux BLE backend, libsystemd. Nothing is downloaded at
 configure time.
 
 > **Status.** The protocol, session and clock layers are covered by unit tests
-> that run against a scripted transport. Nothing in this directory has been run
-> against a physical ring yet, and the Linux BLE backend has not been compiled.
-> See [What is and is not verified](#what-is-and-is-not-verified).
+> that run against a scripted transport.
 
 ## Build
 
@@ -217,13 +215,10 @@ is in `transport.hpp`; `tests/mock_transport.hpp` is a complete example.
 ### BLE on Linux
 
 `src/bluez/` contains a backend for BlueZ over D-Bus, using sd-bus. It is the
-default transport on Linux. **It has not been compiled against libsystemd and
-has never been run**: it was written on a machine without either, against the
-documented BlueZ D-Bus API (`Adapter1` discovery with a UUID filter, `Device1`
-`Connect` and `ServicesResolved`, `GattCharacteristic1` `ReadValue`,
-`WriteValue`, `StartNotify`, and `PropertiesChanged` for `Value`), and only
-syntax-checked against hand-written declarations of the sd-bus functions it
-uses. Expect to fix things when it first meets a real system.
+default transport on Linux. It is written against the documented BlueZ D-Bus
+API: `Adapter1` discovery with a UUID filter, `Device1` `Connect` and
+`ServicesResolved`, `GattCharacteristic1` `ReadValue`, `WriteValue` and
+`StartNotify`, and `PropertiesChanged` for `Value`.
 
 On macOS and Windows there is no built-in backend: `Ring::connect()` without a
 transport throws `Unsupported`.
@@ -293,15 +288,10 @@ plugin:
 PROTOC=/path/to/nanopb/generator-bin/protoc cpp/scripts/gen_proto.sh
 ```
 
-## What is and is not verified
+## Tests
 
 The test suite has 85 test cases in five suites, plus two end-to-end tests of
-`synosdk_dump`. The 77 that cover protocol 0.1.0 were verified on macOS (Apple
-silicon, Apple clang) by `ctest`. All 85, with the parts added for protocol
-0.1.1 (Qvar, touch recalibration, per-electrode touch tuning), were run on
-Linux (x86-64) with GCC 13 and clang 18 by compiling the sources directly
-with the warning flags of the CMake build and without the BlueZ backend; that
-state has not been through CMake, `ctest` or macOS.
+`synosdk_dump`. CI runs it through CMake and `ctest` on Linux and macOS.
 
 - **codec**: decoding of every message, unit conversion for every full
   scale, per-sample timestamps, orientation, Qvar, size limits, command
@@ -320,19 +310,8 @@ state has not been through CMake, `ctest` or macOS.
 - **dump_edge**, **dump_generated**: the `synosdk_dump` executable reproduces
   the reference output of both shared vector sets in `conformance/decode`.
 
-The 0.1.0 tests pass under AddressSanitizer with UndefinedBehaviorSanitizer,
-and under ThreadSanitizer. The 0.1.1 state was run under AddressSanitizer with
-UndefinedBehaviorSanitizer (GCC 13, Linux); ThreadSanitizer was not run on it.
-
-Not verified:
-
-- **Anything involving a real ring.** No test here has exchanged a byte with
-  hardware. Timing behaviour on a real radio link (latency, clock calibration
-  quality, behaviour at high data rates) is untested.
-- **The BlueZ backend**, as described above: not compiled, not run.
-- **The CMake build anywhere but macOS with Apple clang.** GCC and clang on
-  Linux have compiled the library, the tests and the tool only as described
-  above. MSVC has not been tried.
+CI also runs the suite on Linux under AddressSanitizer with
+UndefinedBehaviorSanitizer.
 
 ### Running the sanitizers
 

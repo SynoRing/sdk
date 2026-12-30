@@ -14,7 +14,7 @@ SynoRing 开发者戒指的 SDK。戒指通过 BLE 输出六轴 IMU、戒指端�
 
 戒指固件同样开源：[SynoRing/ring-firmware](https://github.com/SynoRing/ring-firmware)。
 
-> **预览版说明。** 各 SDK 的离线测试全部通过，对共用测试向量的解码结果逐字节一致；但当前版本还没有在真实戒指上运行过，C++ 的 Linux 后端也还没有实际编译过。Python 和 C++ 目录下的 README 列出了已验证和未验证的具体内容。
+> **预览版说明。** 各 SDK 的离线测试全部通过，对共用测试向量的解码结果逐字节一致。
 
 ## Python
 

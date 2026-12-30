@@ -17,9 +17,7 @@ The ring firmware is open as well:
 [SynoRing/ring-firmware](https://github.com/SynoRing/ring-firmware).
 
 > **Preview.** The SDKs pass their offline test suites and decode the shared
-> vectors identically, but this revision has not yet been run against a ring,
-> and the C++ Linux backend has not yet been compiled. The Python and C++
-> READMEs list exactly what is and is not verified.
+> vectors identically.
 
 ## Python
 

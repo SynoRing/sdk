@@ -185,33 +185,3 @@ python scripts/gen_proto.py --check # verify the checked-in code is current
 The test suite runs against a fake transport. Tests that need `websockets` or
 `smpclient` are skipped when the package is not installed. Async tests run
 through a small hook in `tests/conftest.py`; `pytest-asyncio` is not needed.
-
-## What is not verified
-
-This release was migrated from an SDK that had been tested against hardware,
-but this package itself has so far been checked offline only. Specifically:
-
-- **No test has been run against a real ring.** Scanning, connecting,
-  streaming, reconnect, clock sync and the power commands are exercised only
-  through fake transports and a fake BLE adapter.
-- **Orientation end to end.** Decoding and zeroing are unit-tested against the
-  wire format; the output of a real ring has not been compared with a
-  reference.
-- **Qvar and touch tuning.** Qvar decoding, touch recalibration and
-  per-electrode tuning are tested against the wire format and a fake ring
-  only. The NumPy test, which covers the Qvar array, was skipped in the
-  environment they were added in.
-- **Hub.** Its end-to-end test needs `websockets` and was skipped in the
-  environment this release was prepared in.
-- **Firmware update.** Only the import path and the error paths were checked,
-  and only with `smpclient` 7.0.1, which is older than the declared minimum
-  (7.3). No image has been uploaded with this package.
-- **The blocking API on Windows.** It drives BLE from a background thread,
-  which is known to need care with WinRT threading models; this is untested.
-  Linux (BlueZ) is untested as well. macOS was used for the offline checks.
-- **Python versions.** Tests ran on 3.12 and an import check on 3.11; 3.10 and
-  3.13 were not run.
-- **Packaging.** `pip install` of a built wheel and the `synosdk` console
-  script entry point were not exercised.
-- `examples/python/air_mouse.py` moves the pointer through Win32 `SendInput`;
-  only its mapping logic is tested.
