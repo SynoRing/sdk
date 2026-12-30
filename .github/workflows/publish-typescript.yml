@@ -1,0 +1,69 @@
+name: Publish the TypeScript package
+
+# Pushing a tag "typescript-v<version>" publishes typescript/ to npm as
+# @synolabs/ringsdk. The tag must name the version in typescript/package.json;
+# a version with a suffix (0.3.0-rc.1) is published under the dist-tag "next"
+# instead of "latest".
+#
+# npm trusts this workflow of this repository directly (trusted publishing,
+# OIDC): no npm token is stored anywhere. The package's settings on npmjs.com
+# name the repository and this file, so renaming the file means updating them.
+on:
+  push:
+    tags: ['typescript-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-typescript
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish to npm
+    if: github.repository == 'SynoRing/sdk'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # lets npm verify which workflow is publishing
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: typescript/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          cache: pnpm
+          cache-dependency-path: typescript/pnpm-lock.yaml
+      - name: Tag names the package version
+        id: version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "$GITHUB_REF_NAME" != "typescript-v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not name the version in typescript/package.json ($version): expected typescript-v$version"
+            exit 1
+          fi
+          case "$version" in
+            *-*) echo "dist_tag=next" >> "$GITHUB_OUTPUT" ;;
+            *) echo "dist_tag=latest" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm gen:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Decode the shared vectors through the built tool
+        run: |
+          pnpm build
+          for v in edge generated; do
+            node bin/synosdk-dump.mjs --accel-fs 4 --gyro-fs 2000 < ../conformance/decode/$v.txt \
+              | cmp - ../conformance/decode/$v.expected.jsonl
+          done
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install --global npm@^11.5.1 && npm --version
+      - run: npm publish --tag "${{ steps.version.outputs.dist_tag }}"

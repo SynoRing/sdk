@@ -356,6 +356,15 @@ pnpm build            # tsc -> dist/
 
 Node.js 18 or newer; development uses pnpm.
 
+### Releasing
+
+Set `version` in `package.json` and `VERSION` in `src/index.ts`, commit, then
+tag that commit `typescript-v<version>` and push the tag. The
+`publish-typescript.yml` workflow checks that the tag names the version, runs
+the checks above and publishes to npm through trusted publishing, so no npm
+token is involved. A version with a suffix (`0.3.0-rc.1`) goes to the
+dist-tag `next`.
+
 The tests run against the simulated ring and a stand-in for the browser's
 Bluetooth objects. They include the shared decode vectors in
 [`conformance/decode`](../conformance), compared byte for byte, and
