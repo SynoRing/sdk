@@ -1007,8 +1007,9 @@ TEST(session, clock_is_calibrated_on_connect_and_after_reconnect) {
     CHECK_EQ(state.calibration->boot_id, 0x1111ull);
     CHECK_EQ(state.calibration->probes.size(), 8u);
     CHECK(state.calibration->rtt_us < 100000.0);
-    // The mock's device clock runs 100 s behind the host monotonic clock.
-    CHECK_NEAR(state.calibration->intercept_s, 100.0, 0.05);
+    // The mock's device clock runs 100 s ahead of the host monotonic clock
+    // (ahead, so that it is never negative on a freshly booted machine).
+    CHECK_NEAR(state.calibration->intercept_s, -100.0, 0.05);
 
     // Samples are mapped through the calibration: device "now" is host "now",
     // whatever the arrival time says.

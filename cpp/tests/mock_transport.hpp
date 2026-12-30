@@ -335,10 +335,10 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
         return current_.boot_id;
     }
-    /// Device time "now", microseconds; the ring's clock runs 100 s behind
+    /// Device time "now", microseconds; the ring's clock runs 100 s ahead of
     /// the host monotonic clock.
     static std::uint64_t device_now_us() {
-        return static_cast<std::uint64_t>((synosdk::monotonic_now() - 100.0) * 1e6);
+        return static_cast<std::uint64_t>((synosdk::monotonic_now() + 100.0) * 1e6);
     }
 
     // --- Transport -------------------------------------------------------
