@@ -3,7 +3,7 @@ import asyncio
 import pytest
 from fakes import FakeTransport, orientation_bytes
 
-from synosdk import ReplayTransport, RingBusy, RingCommandError, Unsupported
+from synosdk import ReplayTransport, RingBusy, RingCommandError, Unsupported, __version__
 from synosdk._proto import synoring_pb2 as pb
 from synosdk.aio import Ring
 from synosdk.hub.arbiter import Arbiter
@@ -35,7 +35,7 @@ async def test_roundtrip_recording(tmp_path, fmt):
                 recorded.append(await anext(stream.batches()))
     records = list(read_rows(path))
     assert records[0]["hdr"]["proto"] == PROTO_VERSION
-    assert records[0]["hdr"]["sdk"] == "0.1.0"
+    assert records[0]["hdr"]["sdk"] == __version__
     assert any(r.get("ch") == "touchpad" for r in records)
     async with Ring.connect(transport=ReplayTransport(path), reconnect=None) as ring:
         async with ring.stream_imu() as stream:

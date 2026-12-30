@@ -39,7 +39,7 @@ def test_importing_synosdk_pulls_in_no_optional_or_ble_dependency():
         env={**os.environ, "PYTHONPATH": str(SRC)},
     )
     assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == synosdk.__version__ == "0.1.0"
+    assert result.stdout.strip() == synosdk.__version__ == "0.1.0a0"
 
 
 def test_generated_bindings_match_the_shared_schema():
@@ -100,7 +100,7 @@ def test_cli_parser_has_no_name_selector(capsys):
         parser.parse_args(["info", "--name", "SynoRing_0001"])
     with pytest.raises(SystemExit):
         parser.parse_args(["--version"])
-    assert capsys.readouterr().out.strip() == "synosdk 0.1.0 (protocol 0.1.1)"
+    assert capsys.readouterr().out.strip() == "synosdk 0.1.0a0 (protocol 0.1.1)"
     dump = parser.parse_args(["dump", "--gyro-fs", "250"])
     assert (dump.accel_fs, dump.gyro_fs) == (4, 250) and not hasattr(dump, "serial")
 

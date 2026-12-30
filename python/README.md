@@ -39,7 +39,7 @@ the Qvar reading in millivolts or `None`. `sample.t_host` is the sample time
 on the host clock (`time.time()` scale), `sample.t_dev_us` the device time in
 microseconds.
 
-More in [`examples/python`](../examples/python): `print_imu.py`,
+More in [`examples/python`](https://github.com/SynoRing/sdk/tree/main/examples/python): `print_imu.py`,
 `dual_rings.py` (two rings at once) and `air_mouse.py` (gyro pointer, Windows).
 
 ## Two APIs, one implementation
@@ -151,7 +151,7 @@ keep them short, and do not call blocking SDK methods from inside them.
   stdin and prints one JSON object per sample or frame, for comparing
   decoders across languages. It needs no ring and no Bluetooth. Without the
   console script, `python -m synosdk.tools.dump` is the same tool. The
-  reference vectors are in [`conformance/decode`](../conformance) at the
+  reference vectors are in [`conformance/decode`](https://github.com/SynoRing/sdk/tree/main/conformance) at the
   repository root:
 
   ```

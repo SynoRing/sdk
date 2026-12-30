@@ -4,14 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "synosdk"
-version = "0.1.0"
+version = "0.1.0a0"
 description = "Python SDK for the SynoRing smart ring: IMU, orientation and touch over BLE"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 keywords = ["synoring", "ble", "imu", "wearable", "smart ring"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Developers",
     "Operating System :: MacOS",
     "Operating System :: Microsoft :: Windows",

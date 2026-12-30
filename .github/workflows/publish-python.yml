@@ -1,0 +1,93 @@
+name: Publish the Python package
+
+# Pushing a tag "python-v<version>" publishes python/ to PyPI as synosdk.
+# The tag must name the version in python/pyproject.toml, spelled the way
+# PyPI spells it (0.1.0a0 for the first alpha, 0.1.0 for the final release).
+# pip installs an alpha or release candidate only when asked for it by
+# version or with --pre, or when the project has no final release yet.
+#
+# Running the workflow by hand publishes the same build to TestPyPI instead,
+# as a rehearsal.
+#
+# PyPI trusts this workflow of this repository directly (trusted publishing,
+# OIDC): no PyPI token is stored anywhere. The project's settings on pypi.org
+# (and test.pypi.org) name the repository, this file and the environment, so
+# renaming any of them means updating those settings.
+on:
+  push:
+    tags: ['python-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-python
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and check the package
+    if: github.repository == 'SynoRing/sdk'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tag names the package version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('python/pyproject.toml', 'rb'))['project']['version'])")
+          if [ "$GITHUB_REF_NAME" != "python-v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not name the version in python/pyproject.toml ($version): expected python-v$version"
+            exit 1
+          fi
+      - run: python -m pip install build twine
+      - run: python -m build python --outdir dist
+      - run: python -m twine check --strict dist/*
+      - name: Decode the shared vectors through the installed command
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          "$RUNNER_TEMP/venv/bin/synosdk" --version
+          for v in edge generated; do
+            "$RUNNER_TEMP/venv/bin/synosdk" dump --accel-fs 4 --gyro-fs 2000 < conformance/decode/$v.txt \
+              | cmp - conformance/decode/$v.expected.jsonl
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  testpypi:
+    name: Publish to TestPyPI
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: testpypi
+    permissions:
+      id-token: write # lets TestPyPI verify which workflow is publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Publish to PyPI
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment: pypi
+    permissions:
+      id-token: write # lets PyPI verify which workflow is publishing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
