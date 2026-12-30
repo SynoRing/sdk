@@ -121,7 +121,7 @@ class TimedDevice(FakeTransport):
         if cmd.WhichOneof("cmd") != "get_device_time":
             return await super().write(data)
         self.commands.append(cmd)
-        dev = round((time.monotonic() - 100) * 1e6)
+        dev = round((time.monotonic() + 100) * 1e6)
         await self.emit(
             "event",
             pb.Event(

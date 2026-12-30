@@ -1,0 +1,3 @@
+# Byte-exact files (schema hash, conformance vectors, generated code) need the
+# same line endings on every platform.
+* text=auto eol=lf

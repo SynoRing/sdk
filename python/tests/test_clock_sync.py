@@ -115,7 +115,7 @@ async def test_recorded_clock_and_arrivals_survive_replay(tmp_path, fmt):
     async with Ring.connect(transport=t, reconnect=None) as r:
         async with r.record(path, fmt, channels={"imu", "touch"}) as rec:
             result = await r.sync_clock()
-            dev = round((time.monotonic() - 100) * 1e6)
+            dev = round((time.monotonic() + 100) * 1e6)
             await t.emit(
                 "imu",
                 pb.ImuBatch(

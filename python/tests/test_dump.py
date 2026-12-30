@@ -2,6 +2,7 @@
 
 import io
 import json
+import os
 import struct
 import subprocess
 import sys
@@ -40,7 +41,7 @@ def test_command_line_reads_stdin_and_prints_json_lines():
         input=(DATA / "edge.txt").read_text(),
         capture_output=True,
         text=True,
-        env={"PYTHONPATH": str(SRC)},
+        env={**os.environ, "PYTHONPATH": str(SRC)},
         check=True,
     )
     assert result.stdout == (DATA / "edge.expected.jsonl").read_text()
@@ -73,7 +74,7 @@ def test_synosdk_dump_runs_without_bleak():
         input=(DATA / "edge.txt").read_text(),
         capture_output=True,
         text=True,
-        env={"PYTHONPATH": str(SRC)},
+        env={**os.environ, "PYTHONPATH": str(SRC)},
     )
     assert result.returncode == 0, result.stderr
     assert result.stdout == (DATA / "edge.expected.jsonl").read_text()
