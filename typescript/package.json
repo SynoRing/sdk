@@ -1,7 +1,7 @@
 {
   "name": "@synolabs/ringsdk",
-  "version": "0.1.0",
-  "description": "TypeScript SDK for the SynoRing smart ring: IMU, orientation and touch over Bluetooth Low Energy",
+  "version": "0.2.0",
+  "description": "TypeScript SDK for the SynoRing smart ring: IMU, orientation, touch and firmware update over Bluetooth Low Energy",
   "license": "Apache-2.0",
   "author": "Syno Labs",
   "repository": {
@@ -17,7 +17,9 @@
     "ble",
     "web-bluetooth",
     "imu",
-    "protobuf"
+    "protobuf",
+    "firmware-update",
+    "mcumgr"
   ],
   "type": "module",
   "sideEffects": false,
@@ -39,6 +41,10 @@
     "./codec": {
       "types": "./dist/codec.d.ts",
       "default": "./dist/codec.js"
+    },
+    "./firmware": {
+      "types": "./dist/firmware/index.d.ts",
+      "default": "./dist/firmware/index.js"
     },
     "./diagnostics": {
       "types": "./dist/diagnostics.d.ts",

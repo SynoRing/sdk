@@ -33,6 +33,15 @@ export const RING_UUIDS = {
   info: uuid(6),
 } as const;
 
+/**
+ * The ring's firmware update service: MCUmgr SMP over Bluetooth, one
+ * characteristic (zephyr/mgmt/mcumgr/transport/smp_bt.h).
+ */
+export const SMP_UUIDS = {
+  service: '8d53dc1d-1db7-4cd3-868b-8a527460aa84',
+  characteristic: 'da2e7828-fbce-4e01-ae9e-261174997c48',
+} as const;
+
 /** The only thing discovery matches on. The advertised name is for display only. */
 export const SERVICE_UUID: string = RING_UUIDS.service;
 

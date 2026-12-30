@@ -22,6 +22,7 @@ runtime dependency is [`@bufbuild/protobuf`](https://github.com/bufbuild/protobu
 | `@synolabs/ringsdk` | `RingSession`, data models, errors, `Quaternion`, `Tare`, `DeviceClock`, protocol constants | any JavaScript runtime: no DOM or Node.js APIs |
 | `@synolabs/ringsdk/web-bluetooth` | `WebBluetoothTransport`, `requestRing`, `rememberedRing`, `bluetoothAvailable` | Web Bluetooth: Chrome or Edge on desktop and Android, or Electron |
 | `@synolabs/ringsdk/sim` | `SimulatedRing`, a ring in memory that speaks the real wire format | any JavaScript runtime |
+| `@synolabs/ringsdk/firmware` | `updateFirmware`, `readImageSlots`, the release manifest (`parseFirmwareManifest`, `firmwareOffer`, `checkFirmwareDownload`) | any JavaScript runtime; the transport must offer the update channel |
 | `@synolabs/ringsdk/codec` | encode commands, decode notifications | any JavaScript runtime |
 | `@synolabs/ringsdk/diagnostics` | types and helpers for the unstable diagnostic tier | any JavaScript runtime |
 | `@synolabs/ringsdk/dump` | the frame-dump tool as functions | any JavaScript runtime |
@@ -232,6 +233,74 @@ A runnable version is in [`examples/simulator.mjs`](examples/simulator.mjs):
   In a project that has the package installed, the tool is
   `npx --no-install synosdk-dump`.
 
+### Firmware update
+
+`@synolabs/ringsdk/firmware` installs a firmware release on a ring over the
+link the session already has, and reads the release manifest that says which
+firmware is current.
+
+```ts
+import { MAX_PROTO_VERSION, MIN_PROTO_VERSION } from '@synolabs/ringsdk';
+import {
+  LATEST_MANIFEST_URL, checkFirmwareDownload, firmwareOffer, parseFirmwareManifest, updateFirmware,
+} from '@synolabs/ringsdk/firmware';
+
+// 1. What is the latest release, and is it for this ring?
+const manifest = parseFirmwareManifest(await download(LATEST_MANIFEST_URL));
+const offer = firmwareOffer(manifest, session.info, [MIN_PROTO_VERSION, MAX_PROTO_VERSION]);
+
+if (offer.state === 'available') {
+  // 2. Fetch the image and check it against the manifest.
+  const image = await download(offer.image.ota.url); // a Uint8Array
+  checkFirmwareDownload(image, offer.image.ota);
+
+  // 3. Install it. The ring restarts once; the session reconnects by itself.
+  const result = await updateFirmware(session, image, {
+    expectedHash: offer.image.ota.imageHash,
+    onProgress: ({ stage, sentBytes, totalBytes }) => showProgress(stage, sentBytes / totalBytes),
+  });
+  console.log('now running', result.image.version, session.info.fwVersion);
+}
+```
+
+- **The manifest** is `manifest.json` of a release of
+  [SynoRing/ring-firmware](https://github.com/SynoRing/ring-firmware#releases);
+  `LATEST_MANIFEST_URL` always answers with the one of the latest release.
+  `firmwareOffer` returns `available`, `current`, `unsupported-ring` (no image
+  for this model and hardware revision) or `unsupported-protocol` (the release
+  speaks a protocol this SDK does not: update the application first).
+  `compareFirmwareVersions` orders version texts as semantic versioning does,
+  so a `0.2.0-dev` build is older than `0.2.0`.
+- **Downloading is the application's part.** GitHub serves release files
+  without CORS headers, so a web page cannot fetch them: in Electron, download
+  in the main process and pass the bytes to the renderer; on the web, go
+  through a server of your own. `download` above stands for that.
+- **`updateFirmware`** uploads the image, has it started on trial, restarts
+  the ring and waits until the ring is back and has confirmed the image.
+  `onProgress` reports the stages `prepare`, `upload`, `verify`, `activate`,
+  `reboot` and `confirm`. It resolves once the new image is running and
+  confirmed, immediately with `alreadyCurrent: true` when the ring already
+  runs that image, and continues an upload of the same file that was cut off.
+  The session must reconnect by itself (its default).
+- **Failures** reject with `FirmwareUpdateError`, whose `stage` says how far
+  the update got. The ring is never left without firmware: until the restart
+  it keeps what it had, and an image that does not start, or does not confirm
+  itself, is replaced by the previous one at the following reset.
+- **`readImageSlots(session)`** lists the ring's two image slots: the version
+  and hash in each, which one runs, and whether it is confirmed.
+- **Over Web Bluetooth** the page may use the update service only for a ring
+  chosen through `requestRing()` (or `WebBluetoothTransport.request()`) of
+  this version of the SDK, because the chooser request has to name the
+  service. A ring the user allowed through an earlier version must be chosen
+  once more. Web Bluetooth does not tell the link's MTU, so the SDK measures
+  how much one write may carry before it uploads.
+- **Other transports** offer the update channel by implementing the optional
+  `smp()` of `Transport`: writes without response to MCUmgr's SMP
+  characteristic and its notifications, and `maxWriteLength` when the
+  platform knows the MTU. `SimulatedRing` has it, with its image slots in
+  `ring.firmware`.
+- Keep the ring on its charger and in range during an update.
+
 ### Diagnostics (unstable)
 
 `session.status.diagnostics` holds the supply monitor and the boot and power
@@ -244,9 +313,9 @@ nothing of that module is exported from the main entry point.
 ### Not in this package
 
 The Python SDK in this repository also offers recording and replay, the
-WebSocket Hub, firmware update, touch gestures (tap, double tap, swipe), a
-bounded stream queue with statistics, and scanning without a chooser. This
-package has none of these yet.
+WebSocket Hub, touch gestures (tap, double tap, swipe), a bounded stream queue
+with statistics, and scanning without a chooser. This package has none of
+these yet.
 
 ## Protocol version rules
 
@@ -269,7 +338,8 @@ All errors derive from `RingError`: `RingNotFound`, `RingDisconnected`,
 `RingTimeoutError` (its `stage` says whether the write or the reply was
 missing), `RingCommandError` (the ring rejected a command; carries `status`
 and `detail`), `RingBusy`, `RingIdentityChanged`, `ProtocolMismatch` and
-`Unsupported`. Arguments that fail validation before anything is sent are
+`Unsupported`, and `FirmwareUpdateError` (its `stage` says where a firmware
+update stopped). Arguments that fail validation before anything is sent are
 reported with the standard `RangeError`.
 
 ## Development

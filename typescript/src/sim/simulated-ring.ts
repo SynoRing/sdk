@@ -14,8 +14,9 @@ import { ACCEL_SCALE_G, GYRO_SCALE_DPS, QVAR_LSB_PER_MV } from '../codec.js';
 import { RingDisconnected, RingNotFound } from '../errors.js';
 import * as pb from '../gen/synoring_pb.js';
 import { Quaternion } from '../orientation.js';
-import type { NotifyChannel, Packet, ReadChannel, Transport } from '../transport.js';
+import type { NotifyChannel, Packet, ReadChannel, SmpChannel, Transport } from '../transport.js';
 import type { TouchConfig } from '../types.js';
+import { SimulatedSmp } from './simulated-smp.js';
 
 export interface SimulatedRingOptions {
   name?: string;
@@ -39,6 +40,12 @@ export interface SimulatedRingOptions {
   orientation?: boolean;
   /** A Qvar electrode is wired. It is reported, and carries data, from protocol 0.1.1 on. */
   qvar?: boolean;
+  /** ATT MTU of the link, which bounds one write and one notification of the firmware update service. Default 247. */
+  attMtu?: number;
+  /** The largest request the firmware update service takes. Default 2475, as on a ring. */
+  smpBufferSize?: number;
+  /** How long the ring is away when it restarts, milliseconds. Default 0. */
+  rebootMs?: number;
   /** The touch strip. Everything left out reads like an ideal strip: strong, even, silent, no drift. */
   touch?: {
     /** Counts a firm finger gives on the electrode under it, at the lowest gain. */
@@ -113,6 +120,11 @@ export class SimulatedRing implements Transport {
   failNext: number | null = null;
   /** Every command received, oldest first. */
   readonly received: pb.Command[] = [];
+  /**
+   * The firmware update service and the image slots behind it. After an
+   * update the ring restarts and reports the version of the uploaded image.
+   */
+  readonly firmware: SimulatedSmp;
 
   name: string;
   serial: string;
@@ -123,6 +135,7 @@ export class SimulatedRing implements Transport {
   charging: boolean;
 
   private readonly responseDelayMs: number;
+  private readonly rebootMs: number;
   private readonly profileAppliedDelayMs: number;
   private connected = false;
   private readonly subscribed = new Set<NotifyChannel>();
@@ -171,6 +184,11 @@ export class SimulatedRing implements Transport {
     this.batteryPct = options.batteryPct ?? 78;
     this.charging = options.charging ?? false;
     this.responseDelayMs = options.responseDelayMs ?? 0;
+    this.rebootMs = options.rebootMs ?? 0;
+    this.firmware = new SimulatedSmp(
+      { isConnected: () => this.connected, restart: () => this.restart(), delayMs: this.responseDelayMs },
+      { attMtu: options.attMtu, bufferSize: options.smpBufferSize, version: this.fwVersion },
+    );
     this.profileAppliedDelayMs = options.profileAppliedDelayMs ?? 0;
     const strip = options.touch ?? {};
     this.strip = {
@@ -238,6 +256,7 @@ export class SimulatedRing implements Transport {
     this.stopTimer();
     this.stopTouch();
     this.connected = false;
+    this.firmware.linkDown();
     this.subscribed.clear();
     // With no central the firmware stops streaming and falls back to IDLE.
     this.streaming = false;
@@ -251,6 +270,24 @@ export class SimulatedRing implements Transport {
     if (!this.connected) return;
     void this.disconnect();
     this.onDisconnect?.();
+  }
+
+  /** Open the firmware update service (see `firmware`). */
+  async smp(): Promise<SmpChannel> {
+    if (!this.connected) throw new RingDisconnected('Ring is disconnected.');
+    return this.firmware.open();
+  }
+
+  // A reset through the update service: the bootloader picks the image, the
+  // link drops and the ring is away for a moment.
+  private restart(): void {
+    this.fwVersion = this.firmware.bootImage();
+    this.unreachable = true;
+    this.dropLink();
+    setTimeout(() => {
+      this.unreachable = false;
+      this.boot();
+    }, this.rebootMs);
   }
 
   /** Test control: the ring becomes reachable again after standby or ship mode. */

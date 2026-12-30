@@ -16,6 +16,28 @@ export interface Packet {
   arrivalMs: number;
 }
 
+/**
+ * The ring's firmware update service (MCUmgr SMP over Bluetooth): one
+ * characteristic that takes writes without response and answers in
+ * notifications. `@synolabs/ringsdk/firmware` speaks the protocol on top.
+ */
+export interface SmpChannel {
+  /**
+   * The longest value one write may carry (the ATT MTU minus 3), when the
+   * platform knows it. Left out, the client measures it.
+   */
+  readonly maxWriteLength?: number;
+
+  /** Write without response. Values go out in the order of the calls. */
+  write(data: Uint8Array): Promise<void>;
+
+  /** Set by the client. Called for every notification, in order. */
+  onData: ((data: Uint8Array) => void) | null;
+
+  /** Stop the notifications. The link stays up. */
+  close(): Promise<void>;
+}
+
 export interface Transport {
   /** Platform identifier of the device, empty until known. */
   readonly address: string;
@@ -37,6 +59,12 @@ export interface Transport {
 
   /** Disable notifications. */
   unsubscribe(channel: NotifyChannel): Promise<void>;
+
+  /**
+   * Open the firmware update service on the open link. Optional: a transport
+   * without it cannot update firmware.
+   */
+  smp?(): Promise<SmpChannel>;
 
   /** Set by the session. Called for every notification. */
   onPacket: ((packet: Packet) => void) | null;

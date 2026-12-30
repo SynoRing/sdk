@@ -84,3 +84,21 @@ export class RingCommandError extends RingError {
 
 /** A second IMU stream was requested while one owns the session. */
 export class RingBusy extends RingError {}
+
+/** Where a firmware update stopped. */
+export type FirmwareUpdateStage = 'prepare' | 'upload' | 'verify' | 'activate' | 'reboot' | 'confirm';
+
+/**
+ * A firmware update did not complete. `stage` says how far it got: up to and
+ * including `activate` the ring still runs the firmware it had and nothing
+ * will change at its next reset; in `reboot` and `confirm` it may be running
+ * either image, so read its version again.
+ */
+export class FirmwareUpdateError extends RingError {
+  readonly stage: FirmwareUpdateStage;
+
+  constructor(stage: FirmwareUpdateStage, message: string) {
+    super(`Firmware update failed (${stage}): ${message}`);
+    this.stage = stage;
+  }
+}

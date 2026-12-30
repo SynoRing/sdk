@@ -31,7 +31,7 @@ describe('package manifest', () => {
   it('is a public, side-effect-free ES module package', () => {
     expect(manifest).toMatchObject({
       name: '@synolabs/ringsdk',
-      version: '0.1.0',
+      version: '0.2.0',
       license: 'Apache-2.0',
       type: 'module',
       sideEffects: false,
@@ -47,7 +47,7 @@ describe('package manifest', () => {
   it('every entry point is built from a source file', () => {
     const files = new Set(sources('../src').map((path) => path.replace('../src/', '')));
     expect(Object.keys(manifest.exports)).toEqual(
-      expect.arrayContaining(['.', './sim', './web-bluetooth', './codec', './diagnostics', './dump', './proto']),
+      expect.arrayContaining(['.', './sim', './web-bluetooth', './codec', './firmware', './diagnostics', './dump', './proto']),
     );
     for (const [subpath, target] of Object.entries(manifest.exports)) {
       if (typeof target === 'string') continue;

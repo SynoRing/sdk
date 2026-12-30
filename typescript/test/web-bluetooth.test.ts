@@ -2,7 +2,7 @@
 // BluetoothDevice whose GATT server is a simulated ring. No radio is involved.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { RING_UUIDS, RingDisconnected, RingError, RingNotFound, RingSession, SERVICE_UUID } from '../src/index.js';
+import { RING_UUIDS, RingDisconnected, RingError, RingNotFound, RingSession, SERVICE_UUID, SMP_UUIDS } from '../src/index.js';
 import type { ImuBatch, NotifyChannel, Packet, ReadChannel } from '../src/index.js';
 import { SimulatedRing } from '../src/sim/simulated-ring.js';
 import {
@@ -185,7 +185,7 @@ describe('finding a ring', () => {
     expect(await requestRing()).toBe(device);
     expect(requestDevice).toHaveBeenCalledExactlyOnceWith({
       filters: [{ services: [SERVICE_UUID] }],
-      optionalServices: [SERVICE_UUID],
+      optionalServices: [SERVICE_UUID, SMP_UUIDS.service],
     });
     const transport = await WebBluetoothTransport.request();
     expect(transport.device).toBe(device);

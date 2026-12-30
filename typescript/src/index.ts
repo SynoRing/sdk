@@ -22,11 +22,12 @@ export {
   PROTO_VERSION,
   RING_UUIDS,
   SERVICE_UUID,
+  SMP_UUIDS,
   checkProtocolVersion,
   formatProtocolRange,
   formatProtocolVersion,
 } from './protocol.js';
-export type { NotifyChannel, Packet, ReadChannel, Transport } from './transport.js';
+export type { NotifyChannel, Packet, ReadChannel, SmpChannel, Transport } from './transport.js';
 export { Quaternion, Tare } from './orientation.js';
 export { DeviceClock } from './clock.js';
 export type { Diagnostics } from './diagnostics.js';
@@ -34,4 +35,4 @@ export { RingSession } from './session.js';
 export type { NamedProfile, SessionEvents, SessionOptions } from './session.js';
 
 /** Version of this package. */
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';

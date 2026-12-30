@@ -188,6 +188,11 @@ export class RingSession {
     return this.ready;
   }
 
+  /** Whether the session reconnects by itself after the link is lost (the `reconnect` option). */
+  get reconnects(): boolean {
+    return this.reconnect !== null;
+  }
+
   /** Subscribe to decoded data. Returns the function that removes the listener. */
   on<K extends keyof SessionEvents>(name: K, listener: (value: SessionEvents[K]) => void): () => void {
     let set = this.listeners.get(name);

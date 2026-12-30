@@ -9,9 +9,9 @@
 // Web Bluetooth needs a secure context, and `requestDevice` must be called
 // from a user gesture. The platform negotiates the ATT MTU and performs long
 // reads by itself.
-import { RingDisconnected, RingError, RingNotFound } from '../errors.js';
-import { RING_UUIDS, SERVICE_UUID } from '../protocol.js';
-import type { NotifyChannel, Packet, ReadChannel, Transport } from '../transport.js';
+import { RingDisconnected, RingError, RingNotFound, Unsupported } from '../errors.js';
+import { RING_UUIDS, SERVICE_UUID, SMP_UUIDS } from '../protocol.js';
+import type { NotifyChannel, Packet, ReadChannel, SmpChannel, Transport } from '../transport.js';
 
 // The parts of the Web Bluetooth API this transport uses, declared
 // structurally so that the package needs neither DOM nor Web Bluetooth
@@ -23,6 +23,8 @@ export interface BluetoothCharacteristicLike {
   readonly value?: DataView | null;
   readValue(): Promise<DataView>;
   writeValueWithResponse(value: ArrayBuffer): Promise<void>;
+  /** Used for the firmware update service only. */
+  writeValueWithoutResponse?(value: ArrayBuffer): Promise<void>;
   startNotifications(): Promise<unknown>;
   stopNotifications(): Promise<unknown>;
   addEventListener(type: string, listener: () => void): void;
@@ -68,6 +70,10 @@ export function bluetoothAvailable(): boolean {
  * UUID. A browser opens its own device chooser. Must be called from a user
  * gesture (a click or key press).
  *
+ * The request also asks for the ring's firmware update service, which a page
+ * may only use when it was named here: a ring chosen through another request
+ * can be used for everything except firmware updates.
+ *
  * Rejects with RingNotFound when the chooser is dismissed or Web Bluetooth is
  * not available.
  */
@@ -77,7 +83,7 @@ export async function requestRing(): Promise<BluetoothDeviceLike> {
   try {
     return await api.requestDevice({
       filters: [{ services: [SERVICE_UUID] }],
-      optionalServices: [SERVICE_UUID],
+      optionalServices: [SERVICE_UUID, SMP_UUIDS.service],
     });
   } catch (error) {
     if ((error as { name?: unknown } | null)?.name === 'NotFoundError') throw new RingNotFound('No ring was selected.');
@@ -125,6 +131,7 @@ export class WebBluetoothTransport implements Transport {
 
   private readonly chars = new Map<string, BluetoothCharacteristicLike>();
   private readonly listeners = new Map<NotifyChannel, () => void>();
+  private server: BluetoothServerLike | null = null;
   private up = false;
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -150,6 +157,7 @@ export class WebBluetoothTransport implements Transport {
     let found: BluetoothCharacteristicLike[];
     try {
       const server = await gatt.connect();
+      this.server = server;
       const service = await server.getPrimaryService(SERVICE_UUID);
       found = await service.getCharacteristics();
     } catch (error) {
@@ -219,6 +227,58 @@ export class WebBluetoothTransport implements Transport {
     const char = this.char(NOTIFY[channel]);
     char.removeEventListener(VALUE_CHANGED, listener);
     await this.exclusive(() => char.stopNotifications());
+  }
+
+  /**
+   * Open the firmware update service. Web Bluetooth does not tell the ATT
+   * MTU, so the channel leaves `maxWriteLength` out and the client measures.
+   */
+  async smp(): Promise<SmpChannel> {
+    const server = this.up ? this.server : null;
+    if (!server) throw new RingDisconnected('Ring is disconnected.');
+    let found: BluetoothCharacteristicLike | undefined;
+    try {
+      const service = await server.getPrimaryService(SMP_UUIDS.service);
+      found = (await service.getCharacteristics()).find((c) => c.uuid.toLowerCase() === SMP_UUIDS.characteristic);
+    } catch (error) {
+      if (!this.up) throw new RingDisconnected('Ring is disconnected.');
+      const reason = error instanceof Error ? error.message : String(error);
+      throw new Unsupported(
+        `The firmware update service cannot be used (${reason}). The page may use it only for a ring ` +
+          'chosen through requestRing() of this SDK: let the user choose the ring again.',
+      );
+    }
+    const char = found;
+    if (!char || typeof char.writeValueWithoutResponse !== 'function') {
+      throw new Unsupported('This ring does not offer firmware updates over Bluetooth.');
+    }
+    const channel: SmpChannel = {
+      onData: null,
+      write: (data) => {
+        const copy = new ArrayBuffer(data.byteLength);
+        new Uint8Array(copy).set(data);
+        return this.exclusive(() => {
+          if (!this.up) throw new RingDisconnected('Ring is disconnected.');
+          return char.writeValueWithoutResponse!(copy);
+        });
+      },
+      close: async () => {
+        char.removeEventListener(VALUE_CHANGED, listener);
+        if (this.up) await this.exclusive(() => char.stopNotifications());
+      },
+    };
+    const listener = (): void => {
+      const value = char.value;
+      if (value) channel.onData?.(bytes(value));
+    };
+    char.addEventListener(VALUE_CHANGED, listener);
+    try {
+      await this.exclusive(() => char.startNotifications());
+    } catch (error) {
+      char.removeEventListener(VALUE_CHANGED, listener);
+      throw error;
+    }
+    return channel;
   }
 
   // Some platforms refuse a GATT operation while another one is in progress,
