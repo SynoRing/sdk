@@ -1,0 +1,55 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "synosdk"
+version = "0.1.0"
+description = "Python SDK for the SynoRing smart ring: IMU, orientation and touch over BLE"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+keywords = ["synoring", "ble", "imu", "wearable", "smart ring"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+    "Topic :: System :: Hardware",
+]
+dependencies = ["bleak>=0.22", "protobuf>=5.26"]
+
+[project.optional-dependencies]
+ota = ["smpclient>=7.3"]
+hub = ["websockets>=14"]
+numpy = ["numpy>=1.23"]
+dev = ["grpcio-tools>=1.63", "pytest>=8", "ruff", "numpy>=1.23", "websockets>=14"]
+
+[project.urls]
+Homepage = "https://github.com/SynoRing/sdk"
+Repository = "https://github.com/SynoRing/sdk"
+Issues = "https://github.com/SynoRing/sdk/issues"
+
+[project.scripts]
+synosdk = "synosdk.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["src/synosdk/_proto/*_pb2.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]

@@ -1,0 +1,21 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_dependency(Threads)
+
+# Whether this installation contains the BlueZ backend.
+set(synosdk_BLUEZ @SYNOSDK_BLUEZ@)
+set(synosdk_SHARED @BUILD_SHARED_LIBS@)
+
+# A static synosdk with the BlueZ backend needs libsystemd at the consumer's
+# link step. A shared synosdk already carries that dependency.
+if(synosdk_BLUEZ AND NOT synosdk_SHARED)
+    find_dependency(PkgConfig)
+    pkg_check_modules(SYNOSDK_SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/synosdkTargets.cmake")
+
+check_required_components(synosdk)

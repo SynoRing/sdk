@@ -1,0 +1,19 @@
+// Container for synosdk binary recordings (Python SDK only; not sent on air).
+// A recording file is a sequence of records, each prefixed by its length as a
+// little-endian uint32. The first record carries the JSON session header in
+// external_json with ch = "hdr".
+syntax = "proto3";
+package synosdk;
+import "synoring.proto";
+message Record {
+  double t_host = 1; string ch = 2;
+  // Exact per-sample host mapping, including drift/slew applied during capture.
+  repeated double sample_t_host = 8;
+  optional double t_arrival_mono = 9;
+  optional double t_arrival_host = 10;
+  uint64 calibration_id = 11;
+  oneof payload {
+    synoring.ImuBatch imu = 3; synoring.TouchFrame touch = 4;
+    synoring.DeviceStatus status = 5; synoring.Event event = 6; bytes external_json = 7;
+  }
+}

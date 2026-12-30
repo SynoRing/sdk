@@ -1,0 +1,12 @@
+# Out-of-tree build directories
+/build*/
+/out/
+/install*/
+
+# Editor and tooling droppings
+compile_commands.json
+.cache/
+.vscode/
+.idea/
+*.swp
+.DS_Store

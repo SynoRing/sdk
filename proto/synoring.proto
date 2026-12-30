@@ -1,0 +1,272 @@
+// SynoRing wire protocol. Source of truth for the firmware and every SDK.
+// See PROTOCOL.md for the GATT layout, handshake and timing rules.
+//
+// Protocol version 0.1.0. On the wire (DeviceInfo.proto_version) a version is
+// one number: major * 10000 + minor * 100 + patch, so 0.1.0 is 100.
+//
+// Compatibility: additive changes (new fields, commands, enum values) raise
+// the patch number; field numbers are never reused and receivers ignore
+// unknown fields. Incompatible edits raise the minor number while the major
+// number is 0, and the major number after that.
+syntax = "proto3";
+package synoring;
+
+enum ProtocolVersion { PROTO_UNSPECIFIED = 0; PROTO_VERSION = 100; }
+enum StreamProfile { PROFILE_IDLE=0; PROFILE_REALTIME=1; PROFILE_RECORD=2; PROFILE_TRANSFER=3; PROFILE_CUSTOM=4; }
+message SensorInfo {
+  string model = 1; uint32 id = 2; bool present = 3; uint32 electrodes = 4;
+}
+message Capabilities {
+  repeated uint32 odr_hz = 1;
+  repeated uint32 accel_fs_g = 2;
+  repeated uint32 gyro_fs_dps = 3;
+  uint32 batch_min = 4; uint32 batch_max = 5;
+  repeated StreamProfile profiles = 6; bool ota = 7;
+  bool hard_reset_on_battery = 8; bool ship_on_battery = 9;
+  // On-device 6-axis orientation (ImuBatch.orientation). The orientation
+  // output rate equals odr_hz up to orientation_max_hz; above that, values
+  // update at orientation_max_hz and repeat between updates.
+  bool orientation = 10; uint32 orientation_max_hz = 11;
+}
+message DeviceInfo {
+  uint32 proto_version = 1; string serial = 2; string model = 3;
+  string hw_revision = 4; string fw_version = 5;
+  SensorInfo imu = 6; SensorInfo touch = 7; Capabilities caps = 8;
+  string name = 9;
+  uint64 boot_id = 10; // Random nonzero identity for this boot.
+}
+
+message ImuSample {
+  sint32 ax = 1; sint32 ay = 2; sint32 az = 3;
+  sint32 gx = 4; sint32 gy = 5; sint32 gz = 6;
+}
+message ImuBatch {
+  reserved 1;
+  uint32 odr_hz     = 2;
+  uint32 seq        = 3;
+  repeated ImuSample samples = 4;
+  uint64 t_dev_us = 5;
+  bool stream_boundary = 6;
+  // Actual sample spacing on the nRF time axis; zero means 1e6 / odr_hz.
+  // Fractional microseconds preserve hardware ODR calibration within a batch.
+  double sample_period_us = 7;
+  uint64 boot_id = 8;
+  // Empty unless orientation is enabled (SetImuConfig.orientation). Otherwise
+  // exactly 6 bytes per entry of `samples`, in the same order: the x, y, z
+  // components of a unit quaternion as little-endian int16, scale 1/32767.
+  // w = sqrt(max(0, 1 - x*x - y*y - z*z)) and is never negative.
+  // The quaternion rotates the sensor frame into a gravity-aligned reference
+  // frame (Z up) with an arbitrary heading: there is no magnetometer, so yaw
+  // is relative and drifts slowly.
+  bytes orientation = 9;
+}
+message TouchFrame {
+  reserved 1;
+  bool   active     = 2;
+  sint32 position   = 3;            // 0..1000; -1 = no touch
+  repeated sint32 sensors = 4;      // raw difference counts per electrode, physical left->right
+  uint64 t_dev_us = 5;
+  uint64 boot_id = 6;
+}
+// Best-effort late warning. VDD is the regulated MCU supply, NOT VBAT.
+message SupplyMonitor {
+  uint32 supply_mv = 1; bool supply_valid = 2;
+  bool pmic_valid = 3; bool pmic_uvlo = 4;
+  bool low = 5;
+  uint32 warning_sources = 6; // Latched sources: bit0=VDD droop, bit1=live PMIC UVLO.
+}
+message DeviceStatus {
+  uint32 battery_pct = 1;  bool charging = 2;
+  string fw_version  = 3;  uint64 uptime_ms = 4;
+  sint32 rssi_dbm    = 5;  bool streaming = 6;
+  uint32 odr_hz = 7; uint32 accel_fs_g = 8; uint32 gyro_fs_dps = 9; uint32 batch_size = 10;
+  StreamProfile profile = 11;
+  uint32 conn_interval_us = 12; uint32 conn_latency = 13; uint32 phy = 14;
+  PowerState power = 15;
+  bool vin_present = 16; bool charge_done = 17;
+  uint32 drops = 18;
+  SupplyMonitor supply_monitor = 19;
+  TouchConfig touch_config = 20; // Applied values, current boot only.
+  uint64 boot_id = 21;
+  PowerDiagnostics power_diagnostics = 22; // Diagnostic tier, optional; absent != no faults.
+  bool orientation = 23; // Orientation output currently enabled.
+}
+// Diagnostic tier (no compatibility promise) starts here. These enums are
+// independent of PowerAction/WakeReason; zero is unknown.
+enum PowerInputState {
+  POWER_INPUT_UNKNOWN = 0;
+  POWER_INPUT_VALID = 1;
+  POWER_INPUT_NOT_VALID = 2;
+}
+enum PowerChargeState {
+  POWER_CHARGE_UNKNOWN = 0;
+  POWER_CHARGE_NO_VALID_INPUT = 1;
+  POWER_CHARGE_INHIBITED = 2;
+  POWER_CHARGE_DONE_REPORTED = 3;
+  POWER_CHARGE_CV_REPORTED = 4;
+  POWER_CHARGE_POSSIBLE_CHARGING = 5;
+  POWER_CHARGE_FAULT_UNRESOLVED = 6;
+}
+enum PowerRawPresence {
+  POWER_RAW_UNKNOWN = 0;
+  POWER_RAW_OMITTED = 1; // Compact: raw_registers empty, never zero-filled by receivers.
+  POWER_RAW_FULL = 2; // Exactly 11 bytes; each slot still requires register_valid_mask.
+}
+// Bit values for PowerDiagnostics.reason_mask, not a mutually exclusive state.
+enum PowerReason {
+  POWER_REASON_UNKNOWN = 0;
+  POWER_REASON_NO_VALID_INPUT = 1;
+  POWER_REASON_CHARGER_DISABLED = 2;
+  POWER_REASON_CE_UNKNOWN = 4;
+  POWER_REASON_DONE_REPORTED = 8;
+  POWER_REASON_CV_REPORTED = 16;
+  POWER_REASON_TS_ENABLED = 32;
+  POWER_REASON_TS_HOT = 64;
+  POWER_REASON_TS_WARM = 128;
+  POWER_REASON_TS_COOL = 256;
+  POWER_REASON_TS_COLD = 512;
+  POWER_REASON_TS_OPEN = 1024;
+  POWER_REASON_BAT_UVLO = 2048;
+  POWER_REASON_BAT_OCP = 4096;
+  POWER_REASON_VIN_OVP = 8192;
+  POWER_REASON_THERMAL_REGULATION = 16384;
+  POWER_REASON_VIN_DPM = 32768;
+  POWER_REASON_DPPM = 65536;
+  POWER_REASON_INPUT_CURRENT_LIMIT = 131072;
+  POWER_REASON_IO_ERROR = 262144;
+  POWER_REASON_HISTORY_INCOMPLETE = 524288;
+  POWER_REASON_TS_CONFIG_UNKNOWN = 1048576;
+  POWER_REASON_SAFETY_TIMER_EVENT = 2097152;
+  POWER_REASON_I2C_WATCHDOG_EVENT = 4194304;
+  POWER_REASON_LDO_OCP_EVENT = 8388608;
+}
+enum BootCaptureStage {
+  BOOT_CAPTURE_UNKNOWN = 0;
+  BOOT_CAPTURE_EARLY_APPLICATION = 1; // Before application clears; bootloader may have consumed evidence.
+  BOOT_CAPTURE_LATE_APPLICATION = 2; // Fallback, possible prior application consumption.
+}
+enum PowerCheckpointKind {
+  POWER_CHECKPOINT_UNKNOWN = 0;
+  POWER_CHECKPOINT_BOOT_CAPTURED = 1;
+  POWER_CHECKPOINT_RUNNING = 2;
+  POWER_CHECKPOINT_POWER_ACTION = 3;
+}
+enum PowerCheckpointSource {
+  POWER_CHECKPOINT_SOURCE_UNKNOWN = 0;
+  POWER_CHECKPOINT_SOURCE_RETAINED_RAM = 1;
+  POWER_CHECKPOINT_SOURCE_NVS = 2;
+}
+enum DiagnosticPowerAction {
+  DIAGNOSTIC_POWER_ACTION_UNKNOWN = 0;
+  DIAGNOSTIC_POWER_ACTION_STANDBY = 1;
+  DIAGNOSTIC_POWER_ACTION_SHIP = 2;
+  DIAGNOSTIC_POWER_ACTION_REBOOT_SOFT = 3;
+  DIAGNOSTIC_POWER_ACTION_REBOOT_HARD = 4;
+}
+enum PowerActionOutcome {
+  POWER_ACTION_OUTCOME_UNKNOWN = 0;
+  POWER_ACTION_OUTCOME_REQUESTED = 1;
+  POWER_ACTION_OUTCOME_COMPLETED = 2; // Software handoff completed, not proof of physical power loss.
+  POWER_ACTION_OUTCOME_FAILED = 3;
+  POWER_ACTION_OUTCOME_CANCELLED = 4;
+}
+message PowerCheckpoint {
+  uint64 boot_id = 1; // Previous boot identity, unlike enclosing DeviceStatus.boot_id.
+  uint32 checkpoint_seq = 2;
+  uint64 t_dev_us = 3; // Previous boot's time axis.
+  PowerCheckpointKind kind = 4;
+  DiagnosticPowerAction power_action = 5;
+  PowerActionOutcome action_outcome = 6;
+  sint32 action_error = 7; // Negative errno when FAILED; zero is no recorded error, not success evidence.
+  PowerCheckpointSource source = 8;
+}
+message BootDiagnostics {
+  uint32 resetreas_raw = 1;
+  bool resetreas_valid = 2;
+  uint32 gpio_latch_p0 = 3;
+  uint32 gpio_latch_p1 = 4;
+  uint32 gpio_latch_valid_mask = 5; // Bit0=P0, bit1=P1; unsupported port is invalid, not valid zero.
+  BootCaptureStage capture_stage = 6;
+  PowerCheckpoint previous_checkpoint = 7; // Absent when no validated prior evidence.
+}
+message PowerDiagnostics {
+  uint32 schema_version = 1; // This contract = 1; unrelated to ProtocolVersion.
+  uint32 sample_seq = 2; // Starts at 1; zero reserved for no completed poll.
+  uint64 t_dev_us = 3; // Poll start, current DeviceStatus.boot_id time axis.
+  bytes raw_registers = 4; // max 11; order 00,01,02,03,04,05,06,17,35,36,37 (hex).
+  uint32 register_valid_mask = 5; // Low 11 bits only; raw access also requires FULL and length 11.
+  sint32 io_error = 6; // First negative errno this poll, zero if none; NOT a register value.
+  uint32 io_error_count = 7; // Saturating failed register-read count since boot.
+  uint32 flags_since_boot = 8; // FLAG0 | FLAG1<<8 | FLAG2<<16 | FLAG3<<24, raw unmasked OR history.
+  bool history_complete = 9; // False if any RC flags could have been lost since boot.
+  PowerInputState input_state = 10;
+  PowerChargeState charge_state = 11;
+  uint32 reason_mask = 12; // PowerReason bits; this poll's evidence/RC events/uncertainty, not boot history.
+  uint32 transition_seq = 13; // See contract for exact transition tuple and wrap rules.
+  BootDiagnostics boot = 14;
+  uint64 t_dev_end_us = 15; // Poll end; cache is coherent, hardware reads are not atomic.
+  PowerRawPresence raw_presence = 16;
+}
+message TouchConfig {
+  uint32 enter_threshold = 1; uint32 hold_threshold = 2;
+  uint32 noise_floor = 3; uint32 release_ms = 4;
+  uint32 sensitivity = 5; // 0=0.1, 1=0.2, 2=0.3, 3=0.4 pF per 50 counts (3=lowest gain).
+}
+message StartStream {}  message StopStream {}  message GetDeviceStatus {}
+message SetImuConfig {
+  uint32 odr_hz = 1; uint32 accel_fs_g = 2; uint32 gyro_fs_dps = 3; uint32 batch_size = 4;
+  bool orientation = 5; // Requires Capabilities.orientation; ACK_ERR_UNSUPPORTED otherwise.
+}
+message Command {
+  uint32 req_id = 1;
+  oneof cmd {
+    StartStream     start_stream      = 2;
+    StopStream      stop_stream       = 3;
+    SetImuConfig    set_imu_config    = 4;
+    GetDeviceStatus get_device_status = 5;
+    SetStreamProfile set_stream_profile = 6;
+    SetDeviceName set_device_name = 7;
+    GetDeviceTime get_device_time = 8;
+    PowerCommand power = 9;
+    SetPowerPolicy set_power_policy = 10;
+    TouchConfig set_touch_config = 11;
+  }
+}
+enum AckStatus { ACK_OK=0; ACK_ERR_INVALID=1; ACK_ERR_UNSUPPORTED=2; ACK_ERR_BUSY=3; ACK_ERR_RANGE=4; }
+message Ack { uint32 req_id = 1; AckStatus status = 2; string detail = 3; }
+enum LogLevel { LOG_DBG=0; LOG_INF=1; LOG_WRN=2; LOG_ERR=3; }
+message LogMessage { LogLevel level = 1; uint64 t_ms = 2; string text = 3; }
+message CustomProfile {
+  uint32 batch_size = 1; uint32 ci_min = 2; uint32 ci_max = 3;
+  uint32 latency = 4; uint32 phy = 5; uint32 on_tx_full = 6; uint32 buffer_ms = 7;
+  // Motion gate, 0..100 dps; 0 (default) streams every batch. Otherwise, once
+  // the gyro has rested within this rate of its bias for 0.5 s, full-rate
+  // batches are withheld and a single averaged sample is sent every 0.25 s,
+  // until motion resumes. Pair with peripheral latency so the radio sleeps.
+  uint32 motion_gate_dps = 8;
+}
+message SetStreamProfile { StreamProfile profile = 1; CustomProfile custom = 2; }
+message ProfileApplied {
+  StreamProfile profile = 1; uint32 ci_actual = 2;
+  uint32 latency_actual = 3; uint32 phy_actual = 4;
+  uint32 req_id = 5; // Correlates concurrent requests; zero for automatic transitions.
+}
+message SetDeviceName { string name = 1; }
+message GetDeviceTime {}
+message TimeReply {
+  uint32 req_id = 1;
+  uint64 t_dev_us = 2; // T2: CTRL write callback entry.
+  uint64 t_dev_tx_us = 3; // T3: immediately before reply encoding/notification enqueue.
+  uint64 boot_id = 4;
+}
+enum PowerAction { POWER_STANDBY=0; POWER_SHIP=1; POWER_REBOOT_SOFT=2; POWER_REBOOT_HARD=3; }
+message PowerCommand { PowerAction action = 1; }
+message SetPowerPolicy {
+  uint32 idle_timeout_s = 1; bool wake_on_touch = 2;
+  bool wake_on_motion = 3; bool low_battery_standby = 4;
+}
+enum WakeReason { WAKE_POWER_ON=0; WAKE_TOUCH=1; WAKE_MOTION=2; WAKE_CHARGER=3; WAKE_RESET=4; WAKE_UNKNOWN=5; }
+message PowerState { WakeReason wake_reason = 1; PowerAction last_off_reason = 2; bool has_last_off = 3; }
+message Event { oneof event {
+  Ack ack = 1; LogMessage log = 2; ProfileApplied profile_applied = 3; TimeReply time_reply = 4;
+} }
